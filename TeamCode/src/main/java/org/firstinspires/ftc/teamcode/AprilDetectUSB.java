@@ -103,6 +103,7 @@ public class AprilDetectUSB extends LinearOpMode {
     private double lastZbluescoring;
     private double lastZredaudience;
     private double lastZblueaudience;
+    private double motiontolerance;
 
 
 
@@ -144,6 +145,8 @@ public class AprilDetectUSB extends LinearOpMode {
         lastZbluescoring = 0;
         lastZredaudience = 0;
         lastZblueaudience = 0;
+
+        motiontolerance = 2;
 
 
 
@@ -289,10 +292,10 @@ public class AprilDetectUSB extends LinearOpMode {
                     telemetry.addLine(String.format("Z speed %6.3f (inch/second)", zVelocity));
 
                     lastZredscoring = detection.ftcPose.z;
-                    if (zVelocity < -0.5) {
+                    if (zVelocity < -motiontolerance) {
                         hiveMotion = HiveMotion.Rising;
                     }
-                    else if (zVelocity > 0.5) {
+                    else if (zVelocity > motiontolerance) {
                         hiveMotion = HiveMotion.Falling;
                     }
                     else {
@@ -300,16 +303,52 @@ public class AprilDetectUSB extends LinearOpMode {
                     }
                 }
                 if (clusterDet.metadata.name == "RED AUDIENCE"){
-                    telemetry.addLine(String.format("Z speed %6.3f (inch/second)", (lastZredaudience-detection.ftcPose.z)/dthivelooptime));
+
+                    zVelocity = (lastZredaudience-detection.ftcPose.z)/dthivelooptime;
+                    telemetry.addLine(String.format("Z speed %6.3f (inch/second)", zVelocity));
+
                     lastZredaudience = detection.ftcPose.z;
+                    if (zVelocity < -motiontolerance) {
+                        hiveMotion = HiveMotion.Rising;
+                    }
+                    else if (zVelocity > motiontolerance) {
+                        hiveMotion = HiveMotion.Falling;
+                    }
+                    else {
+                        hiveMotion = HiveMotion.Stationary;
+                    }
                 }
                 if (clusterDet.metadata.name == "BLUE SCORING") {
-                    telemetry.addLine(String.format("Z speed %6.3f (inch/second)", (lastZbluescoring-detection.ftcPose.z)/dthivelooptime));
+
+                    zVelocity = (lastZbluescoring-detection.ftcPose.z)/dthivelooptime;
+                    telemetry.addLine(String.format("Z speed %6.3f (inch/second)", zVelocity));
+
                     lastZbluescoring = detection.ftcPose.z;
+                    if (zVelocity < -motiontolerance) {
+                        hiveMotion = HiveMotion.Rising;
+                    }
+                    else if (zVelocity > motiontolerance) {
+                        hiveMotion = HiveMotion.Falling;
+                    }
+                    else {
+                        hiveMotion = HiveMotion.Stationary;
+                    }
                 }
                 if (clusterDet.metadata.name == "BLUE AUDIENCE") {
-                    telemetry.addLine(String.format("Z speed %6.3f (inch/second)", (lastZblueaudience-detection.ftcPose.z)/dthivelooptime));
+
+                    zVelocity = (lastZblueaudience-detection.ftcPose.z)/dthivelooptime;
+                    telemetry.addLine(String.format("Z speed %6.3f (inch/second)", zVelocity));
+
                     lastZblueaudience = detection.ftcPose.z;
+                    if (zVelocity < -motiontolerance) {
+                        hiveMotion = HiveMotion.Rising;
+                    }
+                    else if (zVelocity > motiontolerance) {
+                        hiveMotion = HiveMotion.Falling;
+                    }
+                    else {
+                        hiveMotion = HiveMotion.Stationary;
+                    }
                 }
                 telemetry.addLine(String.format("Hive State:  %s", hiveMotion));
 
