@@ -46,6 +46,7 @@ public class AutoV2 extends OpMode {
     private Command activeAutoCommand;
     private boolean nextSegmentRequested = false;
     private boolean switchAfterIntake = false;
+    private boolean hiveFallingDetected = false;
 
 
 
@@ -61,34 +62,31 @@ public class AutoV2 extends OpMode {
 
 
     //Swaps Launching Poses
+
     private void swapLaunchingPoses() {
 
-
         Pose temp = LaunchingPose;
-
-
         LaunchingPose = LaunchingPose2;
-
-
         LaunchingPose2 = temp;
 
-
         Pose temp2 = SCCP1;
-
-
         SCCP1 = SCCP2;
-
-
         SCCP2 = temp2;
 
-        if (currentHive == HiveDetect.HiveState.RedScoring) {
-            currentHive = HiveDetect.HiveState.BlueScoring;
+        // Switch the targeted hive
+        if (hiveSide.equals("Scoring")) {
+            hiveSide = "Audience";
         } else {
-            currentHive = HiveDetect.HiveState.RedScoring;
+            hiveSide = "Scoring";
         }
 
+        currentHive = locationSelected + hiveSide;
+
+        // Reset detection for the new hive
+        hiveFallingDetected = false;
         advanceAmount = 1;
     }
+
 
 
     //Case change logic
@@ -170,10 +168,51 @@ public class AutoV2 extends OpMode {
     }
 
 
+    private HiveDetect.HiveMotion getCurrentHiveMotion() {
+
+        switch (currentHive) {
+
+            case "RedScoring":
+                return hiveCapture.hiveState.RedScoring;
+
+            case "RedAudience":
+                return hiveCapture.hiveState.RedAudience;
+
+            case "BlueScoring":
+                return hiveCapture.hiveState.BlueScoring;
+
+            case "BlueAudience":
+                return hiveCapture.hiveState.BlueAudience;
+
+            default:
+                return HiveDetect.HiveMotion.None;
+        }
+    }
+
+    private void checkHiveBeforeLaunch() {
+
+        if (hiveFallingDetected) {
+
+            advanceAmount = 2;
+            switchAfterIntake = false;
+
+            if (cycleState == CycleState.Cycle3) {
+                changeSegment(AutoSegment.Park);
+            } else {
+                changeSegment(AutoSegment.SwitchSide);
+            }
+
+        } else {
+
+            advanceAmount = 1;
+            changeSegment(AutoSegment.CheckHive);
+        }
+    }
+
     private void decideNextIntake() {
 
-        // Check the currently targeted hive
-        if (hiveCapture.hiveState == currentHive) {
+        // Decide based on whether falling was detected
+        if (hiveFallingDetected) {
             advanceAmount = 2;
         } else {
             advanceAmount = 1;
@@ -188,19 +227,25 @@ public class AutoV2 extends OpMode {
         AutoSegment nextIntake = availableIntake();
 
         if (advanceAmount != 1) {
+
             if (nextIntake != null) {
                 switchAfterIntake = true;
                 changeSegment(nextIntake);
+
             } else {
                 switchAfterIntake = false;
                 changeSegment(AutoSegment.SwitchSide);
             }
+
         } else {
+
             switchAfterIntake = false;
+
             changeSegment(nextIntake != null
                     ? nextIntake : AutoSegment.Park);
         }
     }
+
 
 
     private void onIntakeFinished() {
@@ -209,7 +254,7 @@ public class AutoV2 extends OpMode {
             changeSegment(AutoSegment.SwitchSide);
         } else {
             switchAfterIntake = false;
-            changeSegment(AutoSegment.Launch);
+            changeSegment(AutoSegment.CheckHive);
         }
     }
 
@@ -219,7 +264,7 @@ public class AutoV2 extends OpMode {
 
         // If we already have balls, launch immediately.
         if (intakeState == IntakeState.ElementsContained) {
-            changeCycle(nextCycle, AutoSegment.Launch);
+            changeCycle(nextCycle, AutoSegment.CheckHive);
             return;
         }
 
@@ -277,6 +322,7 @@ public class AutoV2 extends OpMode {
 
     public enum AutoSegment {
         LeavePark,
+        CheckHive,
         Launch,
         IntakeHP,
         IntakeNLZFlower,
@@ -480,15 +526,6 @@ public class AutoV2 extends OpMode {
     public enum FarFlowerIntake {UNUSED,USED,UNKNOWN}
     public enum IntakeState {ElementsContained, NoElements}
 
-    String currentHive = "RedScoring";
-
-
-
-
-
-
-
-
 
 
     // Establish variables to interface with the enums:
@@ -513,6 +550,8 @@ public class AutoV2 extends OpMode {
     public static String humanplayerintakeselected = "";
     public static String closeflowerintakeselected = "";
     public static String farflowerintakeselected = "";
+    String currentHive = "";
+    String hiveSide = "";
 
 
     private Follower follower;
@@ -576,8 +615,14 @@ public class AutoV2 extends OpMode {
 
                                     instant(() -> {
                                         debugStep = "FIRST PATH COMPLETE";
-                                        changeSegment(AutoSegment.Launch);
+                                        changeSegment(AutoSegment.CheckHive);
                                     })
+                            );
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(500),
+                                    instant(this::checkHiveBeforeLaunch)
                             );
                         case Launch:
                             return sequential(
@@ -655,12 +700,19 @@ public class AutoV2 extends OpMode {
 
                 case Cycle2:
                     switch (autoSegment) {
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(500),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
                         case Launch:
                             return sequential(
                                     setIntake,
                                     launcher.LaunchPollenAuto(2000),
                                     intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
@@ -718,12 +770,19 @@ public class AutoV2 extends OpMode {
 
                 case Cycle3:
                     switch (autoSegment) {
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(500),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
                         case Launch:
                             return sequential(
                                     setIntake,
                                     launcher.LaunchPollenAuto(2000),
                                     intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
@@ -787,8 +846,14 @@ public class AutoV2 extends OpMode {
 
                                     instant(() -> {
                                         debugStep = "FIRST PATH COMPLETE";
-                                        changeSegment(AutoSegment.Launch);
+                                        changeSegment(AutoSegment.CheckHive);
                                     })
+                            );
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(500),
+                                    instant(this::checkHiveBeforeLaunch)
                             );
                         case Launch:
                             return sequential(
@@ -796,6 +861,7 @@ public class AutoV2 extends OpMode {
                                     launcher.LaunchPollenAuto(2000),
                                     intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
@@ -842,7 +908,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, SwitchSides()),
                                     instant(() -> swapLaunchingPoses()),
                                     instant(() -> decideIntakeOrLaunchAfterSideSwitch(
-                                            CycleState.Cycle3
+                                            CycleState.Cycle2
                                     ))
                             );
                     }
@@ -851,12 +917,19 @@ public class AutoV2 extends OpMode {
 
                 case Cycle2:
                     switch (autoSegment) {
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(500),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
                         case Launch:
                             return sequential(
                                     setIntake,
                                     launcher.LaunchPollenAuto(2000),
                                     intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
@@ -912,8 +985,14 @@ public class AutoV2 extends OpMode {
 
                                     instant(() -> {
                                         debugStep = "FIRST PATH COMPLETE";
-                                        changeSegment(AutoSegment.Launch);
+                                        changeSegment(AutoSegment.CheckHive);
                                     })
+                            );
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(500),
+                                    instant(this::checkHiveBeforeLaunch)
                             );
                         case Launch:
                             return sequential(
@@ -925,6 +1004,7 @@ public class AutoV2 extends OpMode {
                                     launcher.LaunchPollenAuto(0),
                                     //intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
 
@@ -1010,10 +1090,12 @@ public class AutoV2 extends OpMode {
 
         intake.init(hardwareMap);
         launcher.init(hardwareMap);
+        hiveCapture.init(hardwareMap);
 
 
         // Log completed initialization to Panels and driver station (custom log function)
         log("Status", "Initialized");
+
         telemetry.update(); // Update driver station after logging
 
 
@@ -1070,10 +1152,21 @@ public class AutoV2 extends OpMode {
     public void loop() {
         follower.update();
         currentPose = follower.pose();
-        Scheduler.execute();
-        telemetry.addData("Pinpoint Heading", Math.toDegrees(follower.pose().heading()));
+
         hiveCapture.HiveUpdate();
 
+        if (autoSegment == AutoSegment.Launch ||
+                autoSegment == AutoSegment.CheckHive) {
+
+            if (getCurrentHiveMotion() == HiveDetect.HiveMotion.Falling) {
+                hiveFallingDetected = true;
+            }
+        }
+
+        Scheduler.execute();
+
+        telemetry.addData("Pinpoint Heading",
+                Math.toDegrees(follower.pose().heading()));
 
         if (activeAutoCommand != null &&
                 !Scheduler.isScheduled(activeAutoCommand)) {
@@ -1124,6 +1217,18 @@ public class AutoV2 extends OpMode {
 
 
         telemetry.addData("Follower Mode", follower.mode());
+        telemetry.addData("Alliance Color", locationSelected);
+        telemetry.addData("Current Hive Side", hiveSide);
+        telemetry.addData("Target AprilTag", currentHive);
+        telemetry.addData("Hive Motion", getCurrentHiveMotion());
+        telemetry.addData("Advance Amount", advanceAmount);
+        telemetry.addData("Switch After Intake", switchAfterIntake);
+        telemetry.addData("Cycle", cycleState);
+        telemetry.addData("Target Hive", currentHive);
+        telemetry.addData("Current Motion", getCurrentHiveMotion());
+        telemetry.addData("Falling Detected", hiveFallingDetected);
+        telemetry.addData("Advance Amount", advanceAmount);
+        telemetry.addData("Switch After Intake", switchAfterIntake);
         telemetry.update();
     }
 
@@ -1141,6 +1246,9 @@ public class AutoV2 extends OpMode {
 
         // RESET ALL SELECTIONS
         if (gamepad1.circle) {
+            currentHive = "";
+            hiveSide = "";
+
             alliance = Alliance.UNKNOWN;
             location = AutoStartLocation.UNKNOWN;
             startpose = StartPose.Unknown;
@@ -1172,6 +1280,9 @@ public class AutoV2 extends OpMode {
 
 
             telemetry.addLine("AUTO SETUP RESET");
+            telemetry.addData("Alliance Color", locationSelected);
+            telemetry.addData("Current Hive Side", hiveSide);
+            telemetry.addData("Target AprilTag", currentHive);
             telemetry.update();
             return;
         }
@@ -1183,33 +1294,39 @@ public class AutoV2 extends OpMode {
         // 1. ALLIANCE / HIVE
         if (alliance == Alliance.UNKNOWN) {
             telemetry.addLine("STEP 1/7: SELECT HIVE");
-            telemetry.addLine("DPAD UP: HiveUp");
-            telemetry.addLine("DPAD DOWN: HiveDown");
-
+            telemetry.addLine("DPAD UP: Scoring");
+            telemetry.addLine("DPAD DOWN: Audience");
 
             if (gamepad1.dpad_up) {
                 alliance = Alliance.HiveUp;
-                allianceSelected = "HiveUp";
+                allianceSelected = "Scoring";
+                hiveSide = "Scoring";
+
             } else if (gamepad1.dpad_down) {
                 alliance = Alliance.HiveDown;
-                allianceSelected = "HiveDown";
+                allianceSelected = "Audience";
+                hiveSide = "Audience";
             }
         }
 
 
-        // 2. START LOCATION
+        // 2. Alliance
         else if (location == AutoStartLocation.UNKNOWN) {
-            telemetry.addLine("STEP 2/7: SELECT START LOCATION");
+            telemetry.addLine("STEP 2/7: SELECT ALLIANCE");
             telemetry.addLine("DPAD LEFT: Red");
             telemetry.addLine("DPAD RIGHT: Blue");
-
 
             if (gamepad1.dpad_left) {
                 location = AutoStartLocation.Red;
                 locationSelected = "Red";
+
+                currentHive = "Red" + hiveSide;
+
             } else if (gamepad1.dpad_right) {
                 location = AutoStartLocation.Blue;
                 locationSelected = "Blue";
+
+                currentHive = "Blue" + hiveSide;
             }
         }
 
@@ -1396,6 +1513,10 @@ public class AutoV2 extends OpMode {
 
         telemetry.addLine("");
         telemetry.addLine("CIRCLE: Reset all selections");
+
+        telemetry.addData("Alliance Color", locationSelected);
+        telemetry.addData("Hive Side", hiveSide);
+        telemetry.addData("Target AprilTag", currentHive);
 
 
         telemetry.update();

@@ -122,22 +122,25 @@ public class HiveDetect {
     public void HiveCapture() {
         now = System.nanoTime();
 
-        if (now - lastDectectRedScoring > timeoutSeconds) {
+        if ((now - lastDectectRedScoring) / 1e9 > timeoutSeconds) {
             lastZredscoring = 0;
             zVelocityRedScoring = 0;
             bearingRedScoring = 0;
         }
-        if (now - lastDectectRedAudience > timeoutSeconds) {
+
+        if ((now - lastDectectRedAudience) / 1e9 > timeoutSeconds) {
             lastZredaudience = 0;
             zVelocityRedAudience = 0;
             bearingRedAudience = 0;
         }
-        if (now - lastDectectBlueScoring > timeoutSeconds) {
+
+        if ((now - lastDectectBlueScoring) / 1e9 > timeoutSeconds) {
             lastZbluescoring = 0;
             zVelocityBlueScoring = 0;
             bearingBlueScoring = 0;
         }
-        if (now - lastDectectBlueAudience > timeoutSeconds) {
+
+        if ((now - lastDectectBlueAudience) / 1e9 > timeoutSeconds) {
             lastZblueaudience = 0;
             zVelocityBlueAudience = 0;
             bearingBlueAudience = 0;
@@ -157,7 +160,7 @@ public class HiveDetect {
             else {
                 AprilTagClusterDetection clusterDet = (AprilTagClusterDetection) detection;
 
-                if (clusterDet.metadata.name == "RED SCORING") {
+                if ("RED SCORING".equals(clusterDet.metadata.name)) {
                     lastDectectRedScoring = now;
 
                     zVelocity = zVelocityRedScoring = (lastZredscoring-detection.ftcPose.z)/dthivelooptime;
@@ -174,7 +177,7 @@ public class HiveDetect {
                     }
                     bearingRedScoring = detection.ftcPose.bearing;
                 }
-                if (clusterDet.metadata.name == "RED AUDIENCE"){
+                if ("RED AUDIENCE".equals(clusterDet.metadata.name)) {
                     lastDectectRedAudience = now;
 
                     zVelocity = zVelocityRedAudience = (lastZredaudience-detection.ftcPose.z)/dthivelooptime;
@@ -191,7 +194,7 @@ public class HiveDetect {
                     }
                     bearingRedAudience = detection.ftcPose.bearing;
                 }
-                if (clusterDet.metadata.name == "BLUE SCORING") {
+                if ("BLUE SCORING".equals(clusterDet.metadata.name)) {
                     lastDectectBlueScoring = now;
 
                     zVelocity = zVelocityBlueScoring = (lastZbluescoring-detection.ftcPose.z)/dthivelooptime;
@@ -208,7 +211,7 @@ public class HiveDetect {
                     }
                     bearingBlueScoring = detection.ftcPose.bearing;
                 }
-                if (clusterDet.metadata.name == "BLUE AUDIENCE") {
+                if ("BLUE AUDIENCE".equals(clusterDet.metadata.name)) {
                     lastDectectBlueAudience = now;
 
                     zVelocity = zVelocityBlueAudience = (lastZblueaudience-detection.ftcPose.z)/dthivelooptime;
