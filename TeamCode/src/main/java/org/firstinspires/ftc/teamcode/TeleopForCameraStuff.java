@@ -32,12 +32,6 @@ public class TeleopForCameraStuff extends OpMode {
         telemetry.addLine(String.format("bearing %6.1f (degrees)", hiveCapture.bearingBlueAudience));
 
         telemetry.update();
-
-
-
-
-
-
     }
 
 }

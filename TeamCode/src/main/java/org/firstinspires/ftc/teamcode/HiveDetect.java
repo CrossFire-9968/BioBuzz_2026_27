@@ -77,7 +77,7 @@ public class HiveDetect {
 //    }
     public HiveState hiveState = new HiveState();
 
-    public AprilDetectUSB.HiveMotion hiveMotion;
+    //public AprilDetectUSB.HiveMotion hiveMotion;
 
     long lastLoopTime;
 

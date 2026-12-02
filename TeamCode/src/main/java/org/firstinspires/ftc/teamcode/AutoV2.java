@@ -39,7 +39,9 @@ public class AutoV2 extends OpMode {
     public Launcher launcher = new Launcher(1.2,0.5,0.5);
     private String debugStep = "NOT STARTED";
     public Intake intake = new Intake();
+    public HiveDetect hiveCapture = new HiveDetect();
     double advanceAmount = 1;
+    double waitTillAtag = 1000;
     double IntakeCount = 0;
     private Command activeAutoCommand;
     private boolean nextSegmentRequested = false;
@@ -203,8 +205,6 @@ public class AutoV2 extends OpMode {
 
         // If we already have balls, launch immediately.
         if (intakeState == IntakeState.ElementsContained) {
-
-
             changeCycle(nextCycle, AutoSegment.Launch);
             return;
         }
@@ -275,7 +275,7 @@ public class AutoV2 extends OpMode {
     public CycleState cycleState = CycleState.Cycle1;
     public AutoSegment autoSegment = AutoSegment.LeavePark;
 
-
+    hiveCapture.hiveState.RedScoring
 
 
 // Naming Conventions:
@@ -450,19 +450,6 @@ public class AutoV2 extends OpMode {
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
     //General Variables;
     // Numeric variables:
     public double timeToWaitAfterLaunch = 1000;
@@ -588,6 +575,7 @@ public class AutoV2 extends OpMode {
                                     launcher.LaunchPollenAuto(0),
                                     //intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
 
@@ -1066,12 +1054,11 @@ public class AutoV2 extends OpMode {
     // Loop: Updates stuff continuously.
     @Override
     public void loop() {
-
-
         follower.update();
         currentPose = follower.pose();
         Scheduler.execute();
         telemetry.addData("Pinpoint Heading", Math.toDegrees(follower.pose().heading()));
+        hiveCapture.HiveUpdate();
 
 
         if (activeAutoCommand != null &&
