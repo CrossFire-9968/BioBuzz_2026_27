@@ -80,6 +80,14 @@ public class AutoV2 extends OpMode {
 
 
         SCCP2 = temp2;
+
+        if (currentHive == HiveDetect.HiveState.RedScoring) {
+            currentHive = HiveDetect.HiveState.BlueScoring;
+        } else {
+            currentHive = HiveDetect.HiveState.RedScoring;
+        }
+
+        advanceAmount = 1;
     }
 
 
@@ -163,18 +171,23 @@ public class AutoV2 extends OpMode {
 
 
     private void decideNextIntake() {
-        // Cycle 3 has no fourth cycle to switch into.
+
+        // Check the currently targeted hive
+        if (hiveCapture.hiveState == currentHive) {
+            advanceAmount = 2;
+        } else {
+            advanceAmount = 1;
+        }
+
+        // Cycle 3 has no fourth cycle
         if (cycleState == CycleState.Cycle3 && advanceAmount != 1) {
             changeSegment(AutoSegment.Park);
             return;
         }
 
-
         AutoSegment nextIntake = availableIntake();
 
-
         if (advanceAmount != 1) {
-            // Collect before switching; take the elements across the field.
             if (nextIntake != null) {
                 switchAfterIntake = true;
                 changeSegment(nextIntake);
@@ -184,7 +197,8 @@ public class AutoV2 extends OpMode {
             }
         } else {
             switchAfterIntake = false;
-            changeSegment(nextIntake != null ? nextIntake : AutoSegment.Park);
+            changeSegment(nextIntake != null
+                    ? nextIntake : AutoSegment.Park);
         }
     }
 
@@ -274,8 +288,6 @@ public class AutoV2 extends OpMode {
 
     public CycleState cycleState = CycleState.Cycle1;
     public AutoSegment autoSegment = AutoSegment.LeavePark;
-
-    hiveCapture.hiveState.RedScoring
 
 
 // Naming Conventions:
@@ -467,6 +479,8 @@ public class AutoV2 extends OpMode {
     public enum CloseFlowerIntake {UNUSED,USED,UNKNOWN}
     public enum FarFlowerIntake {UNUSED,USED,UNKNOWN}
     public enum IntakeState {ElementsContained, NoElements}
+
+    String currentHive = "RedScoring";
 
 
 
