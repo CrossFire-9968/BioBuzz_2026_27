@@ -32,6 +32,7 @@ public class TeleoPedro extends OpMode {
     public ServoArm servoArm = new ServoArm();
     public Intake intake = new Intake();
     public Launcher launcher = new Launcher(0.7, 0.4, 0.4);
+    public TurretControl turretControl = new TurretControl();
 
     // Drivetrain motors
     DcMotor frontLeftDrive;
@@ -52,6 +53,7 @@ public class TeleoPedro extends OpMode {
 
         intake.init(hardwareMap);
         launcher.init(hardwareMap);
+        turretControl.init(hardwareMap);
 
         frontLeftDrive = hardwareMap.get(
                 DcMotor.class, "Motor_LF"
@@ -259,6 +261,8 @@ public class TeleoPedro extends OpMode {
         // =====================================
 
         Pose robotPose = follower.pose();
+
+        turretControl.aimAtPoint(robotPose);
 
         telemetry.addLine("===== TELEOP =====");
 
