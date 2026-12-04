@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.pedropathing.api.PoseFactory;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -41,6 +42,8 @@ public class TeleoPedro extends OpMode {
 
     // Internal IMU
     IMU imu;
+
+    private final PoseFactory poseFactory = PoseFactory.degrees();
 
     @Override
     public void init() {
@@ -186,7 +189,10 @@ public class TeleoPedro extends OpMode {
         if (gamepad1.dpad_up) {
             imu.resetYaw();
         }
-
+        if (gamepad1.circleWasPressed()) {
+            imu.resetYaw();
+            follower.setPose(poseFactory.of(8, 8, 0));
+        }
         // =====================================
         // AUTOMATIC RETURN CONTROLS
         // =====================================
