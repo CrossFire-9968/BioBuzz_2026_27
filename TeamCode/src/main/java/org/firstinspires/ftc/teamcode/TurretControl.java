@@ -13,7 +13,7 @@ public class TurretControl {
     public void init(HardwareMap hwMap) {
 
         Servo servo = hwMap.get(Servo.class, "turret");
-        AnalogInput encoder = hwMap.get(AnalogInput.class, "analogInput0");
+//        AnalogInput encoder = hwMap.get(AnalogInput.class, "analogInput0");
     }
 
     // Servo object
