@@ -94,7 +94,7 @@ public class TurretControl {
         //--------------------------------------------------
 
         turretAngle = normalizeAngle(
-                targetAngle - robotHeading - 180
+                targetAngle - robotHeading
         );
 
         //--------------------------------------------------
