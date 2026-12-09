@@ -29,9 +29,9 @@ public class AutoV2 extends OpMode {
 
     // Establishes classes:
     //public PIDController pidcontroller = new PIDController();
-    public Launcher launcher = new Launcher(1.2,0.5,0.5);
+    //public Launcher launcher = new Launcher(1.2,0.5,0.5);
     private String debugStep = "NOT STARTED";
-    public Intake intake = new Intake();
+    //public Intake intake = new Intake();
     double advanceAmount = 1;
     double IntakeCount = 0;
     private Command activeAutoCommand;
@@ -418,17 +418,17 @@ public class AutoV2 extends OpMode {
 
 
     // Pedro commands:
-    Command setIntake = instant(() ->intake.intake());
+    //Command setIntake = instant(() ->intake.intake());
 
-    Command intakeOff = instant(() ->intake.stoptake());
+    //Command intakeOff = instant(() ->intake.stoptake());
 
     Command setIntakeFlower = sequential(
-            instant(() -> intake.intake()),
+            //instant(() -> intake.intake()),
             waitMs(1500)
     );
 
-    Command spoolUp = instant(() -> launcher.SpoolUpAndLaunch(160.8));
-    Command spoolOff = instant(() -> launcher.LaunchOff());
+    //Command spoolUp = instant(() -> launcher.SpoolUpAndLaunch(160.8));
+    //Command spoolOff = instant(() -> launcher.LaunchOff());
 
 
     Command MarkOffHPIntake = instant(() -> humanPlayerIntake = HumanPlayerIntake.USED);
@@ -449,7 +449,7 @@ public class AutoV2 extends OpMode {
                         case LeavePark:
                             return sequential(
                                     instant(() -> debugStep = "SPOOLING"),
-                                    spoolUp,
+                                    //spoolUp,
 
                                     instant(() -> debugStep = "FOLLOWING FIRST PATH"),
                                     follow(follower, StartingPose_LaunchingPose()),
@@ -463,10 +463,10 @@ public class AutoV2 extends OpMode {
                             return sequential(
                                     instant(() -> debugStep = "LAUNCH ENTERED"),
                                     //setIntake,
-                                    launcher.LaunchPollenAuto(6000),
-                                    launcher.LaunchPollenAuto(0),
-                                    launcher.LaunchPollenAuto(0),
-                                    launcher.LaunchPollenAuto(0),
+                                    //launcher.LaunchPollenAuto(6000),
+                                    //launcher.LaunchPollenAuto(0),
+                                    //.LaunchPollenAuto(0),
+                                    //launcher.LaunchPollenAuto(0),
                                     //intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     instant(() -> decideNextIntake())
@@ -474,10 +474,10 @@ public class AutoV2 extends OpMode {
 
                         case IntakeHP:
                             return sequential(
-                                    setIntake,
+                                    //setIntake,
                                     follow(follower, NLZLaunchingPose_HPIntake()),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -488,7 +488,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffNLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -500,7 +500,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -517,8 +517,8 @@ public class AutoV2 extends OpMode {
 
                         case Park:
                             return sequential(
-                                    follow(follower, NLZLaunchingPose_Park()),
-                                    spoolOff
+                                    follow(follower, NLZLaunchingPose_Park())
+                                    //spoolOff
                             );
 
                     }
@@ -529,9 +529,9 @@ public class AutoV2 extends OpMode {
                     switch (autoSegment) {
                         case Launch:
                             return sequential(
-                                    setIntake,
-                                    launcher.LaunchPollenAuto(2000),
-                                    intakeOff,
+                                    //setIntake,
+                                    //launcher.LaunchPollenAuto(2000),
+                                    //intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     instant(() -> decideNextIntake())
                             );
@@ -541,7 +541,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, LZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_LZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -552,25 +552,25 @@ public class AutoV2 extends OpMode {
                                     follow(follower, LZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_LZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffNLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
                         case IntakeHP:
                             return sequential(
-                                    setIntake,
+                                    //setIntake,
                                     follow(follower, LZLaunchingPose_HPIntake()),
                                     follow(follower, HPIntake_LZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
                         case Park:
                             return sequential(
-                                    follow(follower, LZLaunchingPose_Park()),
-                                    spoolOff
+                                    follow(follower, LZLaunchingPose_Park())
+                                    //spoolOff
                             );
 
                         case SwitchSide:
@@ -589,9 +589,9 @@ public class AutoV2 extends OpMode {
                     switch (autoSegment) {
                         case Launch:
                             return sequential(
-                                    setIntake,
-                                    launcher.LaunchPollenAuto(2000),
-                                    intakeOff,
+                                    //setIntake,
+                                    //launcher.LaunchPollenAuto(2000),
+                                    //intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     instant(() -> decideNextIntake())
                             );
@@ -601,7 +601,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -612,25 +612,25 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffNLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
                         case IntakeHP:
                             return sequential(
-                                    setIntake,
+                                    //setIntake,
                                     follow(follower, NLZLaunchingPose_HPIntake()),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
-                                    intakeOff,
+                                    //intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
                         case Park:
                             return sequential(
-                                    follow(follower, NLZLaunchingPose_Park()),
-                                    spoolOff
+                                    follow(follower, NLZLaunchingPose_Park())
+                                    //spoolOff
                             );
                     }
                     break;
@@ -655,8 +655,8 @@ public class AutoV2 extends OpMode {
 
         follower = Constants.create(hardwareMap);
 
-        intake.init(hardwareMap);
-        launcher.init(hardwareMap);
+        //intake.init(hardwareMap);
+        //launcher.init(hardwareMap);
 
         // Log completed initialization to Panels and driver station (custom log function)
         log("Status", "Initialized");

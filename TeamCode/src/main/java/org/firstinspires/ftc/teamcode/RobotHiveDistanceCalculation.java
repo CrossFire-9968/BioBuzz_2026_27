@@ -1,7 +1,7 @@
-//package org.firstinspires.ftc.teamcode;
+package org.firstinspires.ftc.teamcode;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
-/*import org.firstinspires.ftc.teamcode.pedro.OneCycle1Intake;
+//import org.firstinspires.ftc.teamcode.pedro.OneCycle1Intake;
 
 
 public class RobotHiveDistanceCalculation {
@@ -13,7 +13,6 @@ public class RobotHiveDistanceCalculation {
     static double AudienceY = 53;
     static double ScoringY = 89;
     static double HiveHeight = 18;
-    static String allianceColor = OneCycle1Intake.locationSelected;
 
         public static double RobotToHiveDistance(double RobotX, double RobotY) {
 
@@ -27,16 +26,17 @@ public class RobotHiveDistanceCalculation {
             } else if (RobotY < 70.75) {
                 YVariable = AudienceY;
             }
-            if (allianceColor == "Red") {
-                XVariable = RedX;
-            } else if (allianceColor == "Blue") {
-                XVariable = BlueX;
-            }
+
+
+//            if (allianceColor == "Red") {
+//                XVariable = RedX;
+//            } else if (allianceColor == "Blue") {
+//                XVariable = BlueX;
+//            }
         /* Using the Pythagorean theorem and the variables above,
         these next several lines will calculate the distance between
         the robot and the hive.
-
-        Will find a way to make interchangeable variables depending on where we shoot.
+         */
 
 
             double legA = Math.abs(XVariable - RobotX);
@@ -45,4 +45,3 @@ public class RobotHiveDistanceCalculation {
             return Math.sqrt(sideC * sideC + HiveHeight * HiveHeight);
         }
     }
-    */

@@ -12,8 +12,10 @@ public class TurretControl {
     //Turret ratio is 2.75:1
     public void init(HardwareMap hwMap) {
 
-        Servo servo = hwMap.get(Servo.class, "turret");
+        this.turretServo = hwMap.get(Servo.class, "turret");
 //        AnalogInput encoder = hwMap.get(AnalogInput.class, "analogInput0");
+
+        this.turretServo.setDirection(Servo.Direction.REVERSE);
     }
 
     // Servo object
@@ -35,8 +37,8 @@ public class TurretControl {
      * Example:
      * If turret can rotate +/- 150°
      */
-    private static final double MAX_LEFT_DEG = -150;
-    private static final double MAX_RIGHT_DEG = 150;
+    private static final double MAX_LEFT_DEG = -100;
+    private static final double MAX_RIGHT_DEG = 100;
 
     public void Turret(Servo turretServo) {
         this.turretServo = turretServo;

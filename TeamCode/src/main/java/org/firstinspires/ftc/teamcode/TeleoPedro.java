@@ -31,8 +31,8 @@ public class TeleoPedro extends OpMode {
     boolean beebot = false;
 
     public ServoArm servoArm = new ServoArm();
-    public Intake intake = new Intake();
-    public Launcher launcher = new Launcher(0.7, 0.4, 0.4);
+    //public Intake intake = new Intake();
+    //public Launcher launcher = new Launcher(0.7, 0.4, 0.4);
     public TurretControl turretControl = new TurretControl();
 
     // Drivetrain motors
@@ -54,8 +54,8 @@ public class TeleoPedro extends OpMode {
         // Start TeleOp from the final autonomous position
         follower.setPose(OpModeStorage.Park);
 
-        intake.init(hardwareMap);
-        launcher.init(hardwareMap);
+        //intake.init(hardwareMap);
+        //launcher.init(hardwareMap);
         turretControl.init(hardwareMap);
 
         frontLeftDrive = hardwareMap.get(
@@ -144,26 +144,26 @@ public class TeleoPedro extends OpMode {
 
         if (gamepad2.triangle) {
 
-            intake.intake();
+            //intake.intake();
 
         } else if (gamepad2.square) {
 
-            intake.outake();
+            //intake.outake();
 
         } else {
 
-            intake.stoptake();
+           // intake.stoptake();
         }
 
         // Extra controls for Beebot
         if (beebot) {
 
             if (gamepad1.right_bumper) {
-                intake.intake();
+                //intake.intake();
             }
 
             if (gamepad1.left_bumper) {
-                intake.outake();
+                //intake.outake();
             }
         }
 
@@ -173,15 +173,15 @@ public class TeleoPedro extends OpMode {
 
         if (gamepad2.left_bumper) {
 
-            launcher.SpoolUpAndLaunch(160.8);
+            //launcher.SpoolUpAndLaunch(160.8);
 
             if (gamepad2.right_bumper) {
-                launcher.LaunchPollen();
+                //launcher.LaunchPollen();
             }
 
         } else {
 
-            launcher.LaunchOff();
+            //launcher.LaunchOff();
         }
 
         // =====================================
@@ -489,8 +489,8 @@ public class TeleoPedro extends OpMode {
     @Override
     public void stop() {
 
-        launcher.LaunchOff();
-        intake.stoptake();
+        //launcher.LaunchOff();
+        //intake.stoptake();
 
         follower.stop();
         follower.update();
