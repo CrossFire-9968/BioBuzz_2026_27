@@ -9,6 +9,9 @@ public class TurretControl {
 
     private Servo turretServo;
 
+    public double turretAngle;
+    public double targetAngle;
+
     //Turret ratio is 2.75:1
     public void init(HardwareMap hwMap) {
 
@@ -71,7 +74,7 @@ public class TurretControl {
         // 2. Get angle from robot to target
         //--------------------------------------------------
 
-        double targetAngle =
+        targetAngle =
                 Math.toDegrees(Math.atan2(dy, dx));
 
         //--------------------------------------------------
@@ -90,8 +93,8 @@ public class TurretControl {
         // Turret turns +30°
         //--------------------------------------------------
 
-        double turretAngle = normalizeAngle(
-                targetAngle - robotHeading
+        turretAngle = normalizeAngle(
+                targetAngle - robotHeading - 180
         );
 
         //--------------------------------------------------

@@ -286,6 +286,8 @@ public class TeleoPedro extends OpMode {
                 "Robot Heading",
                 Math.toDegrees(robotPose.heading())
         );
+        telemetry.addData("Turret angle", turretControl.turretAngle);
+        telemetry.addData("Target angle", turretControl.targetAngle);
 
         telemetry.addLine("");
 
