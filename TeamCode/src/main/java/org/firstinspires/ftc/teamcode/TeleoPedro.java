@@ -193,8 +193,9 @@ public class TeleoPedro extends OpMode {
             imu.resetYaw();
         }
         if (gamepad1.circleWasPressed()) {
-            imu.resetYaw();
-            follower.setPose(poseFactory.of(8, 8, 0));
+            Pose cornerPose = new Pose(10.5, 10.5, Math.toRadians(90));
+            // On the fly Pose creation, we dont recommend this for Autonomous. Only accepts radians for heading
+            follower.setPose(cornerPose); // overrides our pose
         }
         // =====================================
         // AUTOMATIC RETURN CONTROLS
