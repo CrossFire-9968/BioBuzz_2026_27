@@ -44,20 +44,20 @@ public class Intake
     }
     public void intake() {
         Intake.setPower(-1);
-        IntakeServo1.setPower(-1);
-        IntakeServo2.setPower(1);
+        IntakeServo1.setPower(1);
+        IntakeServo2.setPower(-1);
     }
     public void outake() {
         Intake.setPower(1);
-        IntakeServo1.setPower(1);
-        IntakeServo2.setPower(-1);
+        IntakeServo1.setPower(-1);
+        IntakeServo2.setPower(1);
         TowerServo1.setPower(1);
         TowerServo2.setPower(-1);
     }
     public void launch () {
         Intake.setPower(-1);
-        IntakeServo1.setPower(-1);
-        IntakeServo2.setPower(1);
+        IntakeServo1.setPower(1);
+        IntakeServo2.setPower(-1);
         TowerServo1.setPower(-1);
         TowerServo2.setPower(1);
     }

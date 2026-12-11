@@ -117,7 +117,7 @@ public class TurretControl {
         // 7. Command servo
         //--------------------------------------------------
 
-        turretServo.setPosition(servoPosition);
+        turretServo.setPosition(servoPosition * 2.75/3.2);
     }
 
     /**
