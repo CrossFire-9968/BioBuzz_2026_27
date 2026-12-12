@@ -25,10 +25,10 @@ public class Intake
         Intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         IntakeServo1 = hwMap.get(CRServo.class, "IntakeServo1");
-        IntakeServo1.setDirection(CRServo.Direction.FORWARD);
+        IntakeServo1.setDirection(CRServo.Direction.REVERSE);
 
         IntakeServo2 = hwMap.get(CRServo.class, "IntakeServo2");
-        IntakeServo2.setDirection(CRServo.Direction.FORWARD);
+        IntakeServo2.setDirection(CRServo.Direction.REVERSE);
 
         TowerServo1 = hwMap.get(CRServo.class, "TowerServo1");
         TowerServo1.setDirection(CRServo.Direction.FORWARD);

@@ -31,8 +31,8 @@ public class TeleoPedro extends OpMode {
     boolean beebot = false;
 
     public ServoArm servoArm = new ServoArm();
-    //public Intake intake = new Intake();
-    //public Launcher launcher = new Launcher(0.7, 0.4, 0.4);
+    public Intake intake = new Intake();
+    public BrannonQuickLauncher brannonQuickLauncher = new BrannonQuickLauncher();
     public TurretControl turretControl = new TurretControl();
 
     // Drivetrain motors
@@ -54,7 +54,8 @@ public class TeleoPedro extends OpMode {
         // Start TeleOp from the final autonomous position
         follower.setPose(OpModeStorage.Park);
 
-        //intake.init(hardwareMap);
+        intake.init(hardwareMap);
+        brannonQuickLauncher.init(hardwareMap);
         //launcher.init(hardwareMap);
         turretControl.init(hardwareMap);
 
@@ -138,33 +139,28 @@ public class TeleoPedro extends OpMode {
     @Override
     public void loop() {
 
+        brannonQuickLauncher.simpleLaunch();
         // =====================================
         // INTAKE CONTROLS
         // =====================================
 
-        if (gamepad2.triangle) {
+        // INTAKE CONTROLS
 
-            //intake.intake();
+        if (gamepad1.left_bumper) {
 
-        } else if (gamepad2.square) {
+            intake.launch();
 
-            //intake.outake();
+        } else if (gamepad1.right_bumper) {
+
+            intake.intake();
+
+        } else if (gamepad1.square) {
+
+            intake.outake();
 
         } else {
 
-           // intake.stoptake();
-        }
-
-        // Extra controls for Beebot
-        if (beebot) {
-
-            if (gamepad1.right_bumper) {
-                //intake.intake();
-            }
-
-            if (gamepad1.left_bumper) {
-                //intake.outake();
-            }
+            intake.stoptake();
         }
 
         // =====================================
