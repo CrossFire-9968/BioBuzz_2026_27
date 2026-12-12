@@ -40,9 +40,9 @@ public class TurretControl {
      * Example:
      * If turret can rotate +/- 150°
      */
-    private static final double MAX_LEFT_DEG = -100;
-    private static final double MAX_RIGHT_DEG = 100;
-    private static final double TURRET_ANGLE_MULTIPLIER = 0.90;
+    private static final double MAX_LEFT_DEG = -55;
+    private static final double MAX_RIGHT_DEG = 55;
+    private static final double TURRET_ANGLE_MULTIPLIER = 0.38;
 
 
     public void Turret(Servo turretServo) {
