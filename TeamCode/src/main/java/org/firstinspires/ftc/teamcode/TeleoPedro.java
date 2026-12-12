@@ -14,6 +14,7 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.IMU;
+import com.pedropathing.api.PoseFactory;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
@@ -30,8 +31,9 @@ public class TeleoPedro extends OpMode {
     boolean beebot = false;
 
     public ServoArm servoArm = new ServoArm();
-    public Intake intake = new Intake();
-    public Launcher launcher = new Launcher(0.7, 0.4, 0.4);
+    //public Intake intake = new Intake();
+    //public Launcher launcher = new Launcher(0.7, 0.4, 0.4);
+    public TurretControl turretControl = new TurretControl();
 
     // Drivetrain motors
     DcMotor frontLeftDrive;
@@ -42,6 +44,8 @@ public class TeleoPedro extends OpMode {
     // Internal IMU
     IMU imu;
 
+    private final PoseFactory poseFactory = PoseFactory.degrees();
+
     @Override
     public void init() {
 
@@ -50,8 +54,9 @@ public class TeleoPedro extends OpMode {
         // Start TeleOp from the final autonomous position
         follower.setPose(OpModeStorage.Park);
 
-        intake.init(hardwareMap);
-        launcher.init(hardwareMap);
+        //intake.init(hardwareMap);
+        //launcher.init(hardwareMap);
+        turretControl.init(hardwareMap);
 
         frontLeftDrive = hardwareMap.get(
                 DcMotor.class, "Motor_LF"
@@ -139,26 +144,26 @@ public class TeleoPedro extends OpMode {
 
         if (gamepad2.triangle) {
 
-            intake.intake();
+            //intake.intake();
 
         } else if (gamepad2.square) {
 
-            intake.outake();
+            //intake.outake();
 
         } else {
 
-            intake.stoptake();
+           // intake.stoptake();
         }
 
         // Extra controls for Beebot
         if (beebot) {
 
             if (gamepad1.right_bumper) {
-                intake.intake();
+                //intake.intake();
             }
 
             if (gamepad1.left_bumper) {
-                intake.outake();
+                //intake.outake();
             }
         }
 
@@ -168,25 +173,30 @@ public class TeleoPedro extends OpMode {
 
         if (gamepad2.left_bumper) {
 
-            launcher.SpoolUpAndLaunch(160.8);
+            //launcher.SpoolUpAndLaunch(160.8);
 
             if (gamepad2.right_bumper) {
-                launcher.LaunchPollen();
+                //launcher.LaunchPollen();
             }
 
         } else {
 
-            launcher.LaunchOff();
+            //launcher.LaunchOff();
         }
 
         // =====================================
         // IMU CONTROL
         // =====================================
 
+
         if (gamepad1.dpad_up) {
             imu.resetYaw();
         }
-
+        if (gamepad1.circleWasPressed()) {
+            Pose cornerPose = new Pose(10.5, 10.5, Math.toRadians(90));
+            // On the fly Pose creation, we dont recommend this for Autonomous. Only accepts radians for heading
+            follower.setPose(cornerPose); // overrides our pose
+        }
         // =====================================
         // AUTOMATIC RETURN CONTROLS
         // =====================================
@@ -260,6 +270,8 @@ public class TeleoPedro extends OpMode {
 
         Pose robotPose = follower.pose();
 
+        turretControl.aimAtPoint(robotPose);
+
         telemetry.addLine("===== TELEOP =====");
 
         telemetry.addLine("Triangle: Primary Launch");
@@ -275,6 +287,8 @@ public class TeleoPedro extends OpMode {
                 "Robot Heading",
                 Math.toDegrees(robotPose.heading())
         );
+        telemetry.addData("Turret angle", turretControl.turretAngle);
+        telemetry.addData("Target angle", turretControl.targetAngle);
 
         telemetry.addLine("");
 
@@ -478,8 +492,8 @@ public class TeleoPedro extends OpMode {
     @Override
     public void stop() {
 
-        launcher.LaunchOff();
-        intake.stoptake();
+        //launcher.LaunchOff();
+        //intake.stoptake();
 
         follower.stop();
         follower.update();
