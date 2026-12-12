@@ -138,7 +138,7 @@ public class TeleoPedro1Driver extends OpMode {
     @Override
     public void loop() {
 
-        brannonQuickLauncher.simpleLaunch();
+        //brannonQuickLauncher.simpleLaunch();
         // =====================================
         // INTAKE CONTROLS
         // =====================================
@@ -262,6 +262,22 @@ public class TeleoPedro1Driver extends OpMode {
         // =====================================
 
         Pose robotPose = follower.pose();
+
+        telemetry.addData("Target Velocity",
+                brannonQuickLauncher.FireSpeed);
+
+        telemetry.addData("Actual Velocity (Deg/S)",
+                brannonQuickLauncher.Launcher1.getVelocity(
+                        AngleUnit.DEGREES));
+
+        telemetry.addData("Actual Velocity (Ticks/S)",
+                brannonQuickLauncher.Launcher1.getVelocity());
+
+        telemetry.addData("Encoder Position",
+                brannonQuickLauncher.Launcher1.getCurrentPosition());
+
+        telemetry.addData("Motor Mode",
+                brannonQuickLauncher.Launcher1.getMode());
 
         turretControl.aimAtPoint(robotPose);
 

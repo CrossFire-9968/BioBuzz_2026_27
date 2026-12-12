@@ -45,7 +45,7 @@ public class Intake
     public void intake() {
         Intake.setPower(-1);
         IntakeServo1.setPower(-1);
-        IntakeServo2.setPower(1);
+        IntakeServo2.setPower(0.5);
     }
     public void outake() {
         Intake.setPower(1);

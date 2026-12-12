@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode;
 
 
+
+
 import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
@@ -8,6 +10,7 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import static com.pedropathing.ivy.pedro.PedroCommands.hold;
+
 
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.follower.Follower;
@@ -20,23 +23,33 @@ import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 
+
+
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import static com.pedropathing.ivy.commands.Commands.instant;
+
 
 //@Configurable
 @Autonomous(name = "AutoV2")
 public class AutoV2 extends OpMode {
 
+
     // Establishes classes:
     //public PIDController pidcontroller = new PIDController();
-    //public Launcher launcher = new Launcher(1.2,0.5,0.5);
+    public BrannonQuickLauncher brannonQuickLauncher = new BrannonQuickLauncher();
+    public TurretControl turretControl = new TurretControl();
     private String debugStep = "NOT STARTED";
-    //public Intake intake = new Intake();
+    public Intake intake = new Intake();
+    public HiveDetect hiveCapture = new HiveDetect();
     double advanceAmount = 1;
+    double waitTillAtag = 1000;
     double IntakeCount = 0;
     private Command activeAutoCommand;
     private boolean nextSegmentRequested = false;
     private boolean switchAfterIntake = false;
+    private boolean hiveFallingDetected = false;
+
+
 
 
     //tries to fix path inconsistency
@@ -47,21 +60,35 @@ public class AutoV2 extends OpMode {
     }
 
 
+
+
     //Swaps Launching Poses
+
     private void swapLaunchingPoses() {
 
         Pose temp = LaunchingPose;
-
         LaunchingPose = LaunchingPose2;
-
         LaunchingPose2 = temp;
 
         Pose temp2 = SCCP1;
-
         SCCP1 = SCCP2;
-
         SCCP2 = temp2;
+
+        // Switch the targeted hive
+        if (hiveSide.equals("Scoring")) {
+            hiveSide = "Audience";
+        } else {
+            hiveSide = "Scoring";
+        }
+
+        currentHive = locationSelected + hiveSide;
+
+        // Reset detection for the new hive
+        hiveFallingDetected = false;
+        advanceAmount = 1;
     }
+
+
 
     //Case change logic
     private void changeSegment(AutoSegment next) {
@@ -69,10 +96,20 @@ public class AutoV2 extends OpMode {
         nextSegmentRequested = true;
     }
 
-    private void changeCycle(CycleState nextCycle, AutoSegment nextSegment) {
+
+    private void changeCycle(
+            CycleState nextCycle,
+            AutoSegment nextSegment) {
+
+        launchesThisCycle = 0;
+        hiveFallingDetected = false;
+        advanceAmount = 1;
+
         cycleState = nextCycle;
         changeSegment(nextSegment);
     }
+
+
 
 
 //    private void decideNextSegment() {
@@ -85,47 +122,152 @@ public class AutoV2 extends OpMode {
 //        }
 //    }
 
+
     private AutoSegment availableIntake() {
+
 
         if (cycleState == CycleState.Cycle1) {
 
+
             if (humanPlayerIntake == HumanPlayerIntake.UNUSED)
                 return AutoSegment.IntakeHP;
+
 
             if (closeFlowerIntake == CloseFlowerIntake.UNUSED)
                 return AutoSegment.IntakeNLZFlower;
 
+
             if (farFlowerIntake == FarFlowerIntake.UNUSED)
                 return AutoSegment.IntakeLZFlower;
+
 
         } else if (cycleState == CycleState.Cycle2) {
 
+
             if (humanPlayerIntake == HumanPlayerIntake.UNUSED)
                 return AutoSegment.IntakeHP;
 
+
             if (farFlowerIntake == FarFlowerIntake.UNUSED)
                 return AutoSegment.IntakeLZFlower;
 
+
             if (closeFlowerIntake == CloseFlowerIntake.UNUSED)
                 return AutoSegment.IntakeNLZFlower;
+
 
         } else if (cycleState == CycleState.Cycle3) {
 
+
             if (closeFlowerIntake == CloseFlowerIntake.UNUSED)
                 return AutoSegment.IntakeNLZFlower;
 
+
             if (farFlowerIntake == FarFlowerIntake.UNUSED)
                 return AutoSegment.IntakeLZFlower;
+
 
             if (humanPlayerIntake == HumanPlayerIntake.UNUSED)
                 return AutoSegment.IntakeHP;
         }
 
+
         return null;
     }
 
+
+    private HiveDetect.HiveMotion getCurrentHiveMotion() {
+
+        switch (currentHive) {
+
+            case "RedScoring":
+                return hiveCapture.hiveState.RedScoring;
+
+            case "RedAudience":
+                return hiveCapture.hiveState.RedAudience;
+
+            case "BlueScoring":
+                return hiveCapture.hiveState.BlueScoring;
+
+            case "BlueAudience":
+                return hiveCapture.hiveState.BlueAudience;
+
+            default:
+                return HiveDetect.HiveMotion.None;
+        }
+    }
+
+    private void checkHiveBeforeLaunch() {
+
+        if (!useATag) {
+            advanceAmount = 1;
+            changeSegment(AutoSegment.Launch);
+            return;
+        }
+
+        HiveDetect.HiveMotion motion = getCurrentHiveMotion();
+
+        if (motion == HiveDetect.HiveMotion.Rising) {
+
+            // Stay in CheckHive and check again
+            debugStep = "WAITING FOR HIVE TO RISE";
+            changeSegment(AutoSegment.CheckHive);
+
+        } else if (motion == HiveDetect.HiveMotion.Falling
+                || hiveFallingDetected) {
+
+            advanceAmount = 2;
+            switchAfterIntake = false;
+
+            if (cycleState == CycleState.Cycle3) {
+                changeSegment(AutoSegment.Park);
+            } else {
+                changeSegment(AutoSegment.SwitchSide);
+            }
+
+        } else if (motion == HiveDetect.HiveMotion.Stationary) {
+
+            advanceAmount = 1;
+            changeSegment(AutoSegment.Launch);
+
+        } else {
+
+            // AprilTag not detected; check again
+            debugStep = "WAITING FOR APRILTAG";
+            changeSegment(AutoSegment.CheckHive);
+        }
+    }
+
+
     private void decideNextIntake() {
-        // Cycle 3 has no fourth cycle to switch into.
+
+        // Count completed launching sequences
+        launchesThisCycle++;
+
+        if (!useATag) {
+
+            // Fixed autonomous progression
+            if (cycleState == CycleState.Cycle1) {
+
+                advanceAmount = launchesThisCycle >= 1 ? 2 : 1;
+
+            } else if (cycleState == CycleState.Cycle2) {
+
+                if (launchesThisCycle >= 3) {
+                    changeSegment(AutoSegment.Park);
+                    return;
+                }
+
+                advanceAmount = 1;
+            }
+
+        } else {
+
+            // AprilTag-based progression
+            advanceAmount = hiveFallingDetected ? 2 : 1;
+        }
+
+        // Cycle 3 has no fourth cycle
         if (cycleState == CycleState.Cycle3 && advanceAmount != 1) {
             changeSegment(AutoSegment.Park);
             return;
@@ -134,19 +276,29 @@ public class AutoV2 extends OpMode {
         AutoSegment nextIntake = availableIntake();
 
         if (advanceAmount != 1) {
-            // Collect before switching; take the elements across the field.
+
             if (nextIntake != null) {
+
                 switchAfterIntake = true;
                 changeSegment(nextIntake);
+
             } else {
+
                 switchAfterIntake = false;
                 changeSegment(AutoSegment.SwitchSide);
             }
+
         } else {
+
             switchAfterIntake = false;
-            changeSegment(nextIntake != null ? nextIntake : AutoSegment.Park);
+
+            changeSegment(nextIntake != null
+                    ? nextIntake : AutoSegment.Park);
         }
     }
+
+
+
 
     private void onIntakeFinished() {
         if (switchAfterIntake && cycleState != CycleState.Cycle3) {
@@ -154,51 +306,63 @@ public class AutoV2 extends OpMode {
             changeSegment(AutoSegment.SwitchSide);
         } else {
             switchAfterIntake = false;
-            changeSegment(AutoSegment.Launch);
+            changeSegment(AutoSegment.CheckHive);
         }
     }
 
+
     private void decideIntakeOrLaunchAfterSideSwitch(CycleState nextCycle) {
+
 
         // If we already have balls, launch immediately.
         if (intakeState == IntakeState.ElementsContained) {
-
-            changeCycle(nextCycle, AutoSegment.Launch);
+            changeCycle(nextCycle, AutoSegment.CheckHive);
             return;
         }
+
 
         // Otherwise, we need to find an available intake.
         if (nextCycle == CycleState.Cycle2) {
 
+
             if (humanPlayerIntake == HumanPlayerIntake.UNUSED) {
                 changeCycle(nextCycle, AutoSegment.IntakeHP);
+
 
             } else if (farFlowerIntake == FarFlowerIntake.UNUSED) {
                 changeCycle(nextCycle, AutoSegment.IntakeLZFlower);
 
+
             } else if (closeFlowerIntake == CloseFlowerIntake.UNUSED) {
                 changeCycle(nextCycle, AutoSegment.IntakeNLZFlower);
+
 
             } else {
                 changeCycle(nextCycle, AutoSegment.Park);
             }
 
+
         } else if (nextCycle == CycleState.Cycle3) {
+
 
             if (closeFlowerIntake == CloseFlowerIntake.UNUSED) {
                 changeCycle(nextCycle, AutoSegment.IntakeNLZFlower);
 
+
             } else if (farFlowerIntake == FarFlowerIntake.UNUSED) {
                 changeCycle(nextCycle, AutoSegment.IntakeLZFlower);
 
+
             } else if (humanPlayerIntake == HumanPlayerIntake.UNUSED) {
                 changeCycle(nextCycle, AutoSegment.IntakeHP);
+
 
             } else {
                 changeCycle(nextCycle, AutoSegment.Park);
             }
         }
     }
+
 
     // Establishes state machine:
     public enum CycleState {
@@ -207,8 +371,10 @@ public class AutoV2 extends OpMode {
         Cycle3
     }
 
+
     public enum AutoSegment {
         LeavePark,
+        CheckHive,
         Launch,
         IntakeHP,
         IntakeNLZFlower,
@@ -216,6 +382,7 @@ public class AutoV2 extends OpMode {
         SwitchSide,
         Park
     }
+
 
     public CycleState cycleState = CycleState.Cycle1;
     public AutoSegment autoSegment = AutoSegment.LeavePark;
@@ -226,38 +393,50 @@ public class AutoV2 extends OpMode {
     // NLZ: The side of the field not containing the "loading zone".
     // CP: Control point.
 
+
     // Poses:
     // Initialize poses:
     public Constants constants = new Constants();
     private final PoseFactory poseFactory = PoseFactory.degrees();
 
 
+
+
     private Pose StartingPose = null;
     private Pose LaunchingPose = null;
     private Pose LaunchingPose2 = null;
 
+
     // Start poses:
     private Pose NLZstartPosePrimary = poseFactory.of(9.5908, 34.0771,  0);
     private Pose NLZstartPoseSecondary = poseFactory.of(33.9378, 8.7899, 90);
-    private Pose LZstartPosePrimary = poseFactory.of(72.6809, 27.9969, 180);
+    private Pose LZstartPosePrimary = poseFactory.of(72.6809, 27.9969, 90);
     private Pose LZstartPoseSecondary = poseFactory.of(33.4306, 133.0461, 270);
 
 
+
+
     // NLZ specific poses:
-    private Pose HPintake = poseFactory.of(9, 9, 180);
-    private Pose NLZFlower = poseFactory.of(10.3708, 46.3227, 180);
+    private Pose HPintake = poseFactory.of(37, 7, 180);
+    private Pose NLZFlower = poseFactory.of(41, 46.3227, 180);
     private Pose NLZLaunchPoseSecondary = poseFactory.of(42.5077, 16.6774, 90);
-    private Pose NLZLaunchPosePrimary = poseFactory.of(34, 8.5, 44.2);
+    private Pose NLZLaunchPosePrimary = poseFactory.of(56.3381, 22.4755,270);
+
+
 
 
     // LZ specific poses:
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
-    private Pose LZLaunchPosePrimary = poseFactory.of(119.6363, 116.8849, 270);
-    private Pose LZFlower = poseFactory.of(46.7427, 120, 90);
+    private Pose LZLaunchPosePrimary = poseFactory.of(65, 95, 90);
+    private Pose LZFlower = poseFactory.of(66, 109, 90);
+
+
 
 
     // General poses:
     private Pose Park = poseFactory.of(16, 92.926, 0);
+
+
 
 
     // Control points:
@@ -285,8 +464,12 @@ public class AutoV2 extends OpMode {
     private Pose SCCP2 = SwitchSidesCp2;
 
 
+
+
     // Copy and paste for new pose (convenient)
     //private Pose  = poseFactory.of();
+
+
 
 
     //Paths: Defining the actual interpolations from position to positon.
@@ -295,6 +478,8 @@ public class AutoV2 extends OpMode {
     Path StartingPose_LaunchingPose() {
         return line(StartingPose, LaunchingPose).linear(StartingPose, LaunchingPose);
     }
+
+
 
 
     //NLZ Cycles:
@@ -311,6 +496,8 @@ public class AutoV2 extends OpMode {
     }
 
 
+
+
     //Returns:
     Path HPIntake_NLZLaunchingPose() {
         return line(HPintake, LaunchingPose).linear(HPintake,LaunchingPose);
@@ -323,6 +510,8 @@ public class AutoV2 extends OpMode {
     }
 
 
+
+
     //LZ Cycles:
     //Primary:
     //Intakes:
@@ -333,8 +522,10 @@ public class AutoV2 extends OpMode {
         return curve(LaunchingPose,LZLaunchPosePrimary_NLZFlower_CP1,LZLaunchPosePrimary_NLZFlower_CP2 , NLZFlower).heading(Interpolator.piecewise().until(0.5,Interpolator.linear(LaunchingPose,LZLaunchPosePrimary_NLZFlower_CP1)).until(1,Interpolator.linear(LZLaunchPosePrimary_NLZFlower_CP1, NLZFlower)));
     }
     Path LZLaunchingPose_LZFlower() {
-        return curve(LaunchingPose, LZLaunchPosePrimary_LZFlower_CP, LZFlower).heading(Interpolator.piecewise().until(0.5,Interpolator.linear(LaunchingPose, LZLaunchPosePrimary_LZFlower_CP)).until(1,Interpolator.linear(LZLaunchPosePrimary_LZFlower_CP, LZFlower)));
+        return line(LaunchingPose, LZFlower).linear(LaunchingPose, LZFlower);
     }
+
+
 
 
     //Returns:
@@ -342,11 +533,13 @@ public class AutoV2 extends OpMode {
         return curve(HPintake, LZLaunchPosePrimary_HPIntake_CP, LaunchingPose).heading(Interpolator.piecewise().until(0.25,Interpolator.linear(HPintake, LZLaunchPosePrimary_HPIntake_CP)).until(1,Interpolator.linear(LZLaunchPosePrimary_HPIntake_CP, LaunchingPose)));
     }
     Path NLZFlower_LZLaunchingPose() {
-        return curve(NLZFlower, LZLaunchPosePrimary_NLZFlower_CP2, LZLaunchPosePrimary_NLZFlower_CP1, LaunchingPose).heading(Interpolator.piecewise().until(0.5,Interpolator.linear(LZLaunchPosePrimary_NLZFlower_CP2, LZLaunchPosePrimary_NLZFlower_CP1)).until(1,Interpolator.linear(LZLaunchPosePrimary_NLZFlower_CP1, LaunchingPose)));
+        return curve(
+                NLZFlower, LZLaunchPosePrimary_NLZFlower_CP2, LZLaunchPosePrimary_NLZFlower_CP1, LaunchingPose).linear(NLZFlower, LaunchingPose);
     }
     Path LZFlower_LZLaunchingPose() {
-        return curve(LZFlower, LZLaunchPosePrimary_LZFlower_CP, LaunchingPose).heading(Interpolator.piecewise().until(0.5,Interpolator.linear(LZFlower, LZLaunchPosePrimary_LZFlower_CP)).until(1,Interpolator.linear(LZLaunchPosePrimary_LZFlower_CP, LaunchingPose)));
+        return line(LZFlower, LaunchingPose).linear(LZFlower, LaunchingPose);
     }
+
 
 
     //Parks:
@@ -358,15 +551,12 @@ public class AutoV2 extends OpMode {
     }
 
 
+
+
     //Switch Sides:
     Path SwitchSides() {
-        return curve(LaunchingPose, SCCP1,SCCP2, LaunchingPose2).linear(LaunchingPose, LaunchingPose2);
+        return line(LaunchingPose, LaunchingPose2).linear(LaunchingPose, LaunchingPose2);
     }
-
-
-
-
-
 
 
 
@@ -374,6 +564,8 @@ public class AutoV2 extends OpMode {
     // Numeric variables:
     public double timeToWaitAfterLaunch = 1000;
     public double timeToWaitBeforeLaunch = 1000;
+
+
 
 
     // Set enums so that we can select Position:
@@ -388,8 +580,6 @@ public class AutoV2 extends OpMode {
 
 
 
-
-
     // Establish variables to interface with the enums:
     public Alliance alliance = Alliance.UNKNOWN;
     public AutoStartLocation location = AutoStartLocation.UNKNOWN;
@@ -401,7 +591,12 @@ public class AutoV2 extends OpMode {
     public IntakeState intakeState = IntakeState.ElementsContained;
 
 
+
+
     // Misc:
+    private boolean useATag = true;
+    private boolean aTagSelected = false;
+    private int launchesThisCycle = 0;
     boolean runBuild = false;
     public static String allianceSelected = "";
     public static String locationSelected = "";
@@ -410,32 +605,49 @@ public class AutoV2 extends OpMode {
     public static String humanplayerintakeselected = "";
     public static String closeflowerintakeselected = "";
     public static String farflowerintakeselected = "";
+    String currentHive = "";
+    String hiveSide = "";
+
 
     private Follower follower;
+
 
     //Robot's Current pose:
     Pose currentPose;
 
 
-    // Pedro commands:
-    //Command setIntake = instant(() ->intake.intake());
 
-    //Command intakeOff = instant(() ->intake.stoptake());
+
+    // Pedro commands:
+    Command setIntake = instant(() ->intake.intake());
+
+
+    Command intakeOff = instant(() ->intake.stoptake());
+
 
     Command setIntakeFlower = sequential(
-            //instant(() -> intake.intake()),
+            instant(() -> intake.intake()),
             waitMs(1500)
     );
+
 
     //Command spoolUp = instant(() -> launcher.SpoolUpAndLaunch(160.8));
     //Command spoolOff = instant(() -> launcher.LaunchOff());
 
 
+
+
     Command MarkOffHPIntake = instant(() -> humanPlayerIntake = HumanPlayerIntake.USED);
+
 
     Command MarkOffNLZFlowerIntake = instant(() -> closeFlowerIntake = CloseFlowerIntake.USED);
 
+
     Command MarkOffLZFlowerIntake = instant(() -> farFlowerIntake = FarFlowerIntake.USED);
+
+
+
+
 
 
 
@@ -450,34 +662,34 @@ public class AutoV2 extends OpMode {
                             return sequential(
                                     instant(() -> debugStep = "SPOOLING"),
                                     //spoolUp,
-
                                     instant(() -> debugStep = "FOLLOWING FIRST PATH"),
                                     follow(follower, StartingPose_LaunchingPose()),
-
                                     instant(() -> {
                                         debugStep = "FIRST PATH COMPLETE";
-                                        changeSegment(AutoSegment.Launch);
+                                        changeSegment(AutoSegment.CheckHive);
                                     })
+                            );
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(100),
+                                    instant(this::checkHiveBeforeLaunch)
                             );
                         case Launch:
                             return sequential(
-                                    instant(() -> debugStep = "LAUNCH ENTERED"),
-                                    //setIntake,
-                                    //launcher.LaunchPollenAuto(6000),
-                                    //launcher.LaunchPollenAuto(0),
-                                    //.LaunchPollenAuto(0),
-                                    //launcher.LaunchPollenAuto(0),
-                                    //intakeOff,
+                                    waitMs(1500),
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
 
+
                         case IntakeHP:
                             return sequential(
-                                    //setIntake,
+                                    setIntake,
                                     follow(follower, NLZLaunchingPose_HPIntake()),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -488,11 +700,12 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffNLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
+
 
                         case IntakeLZFlower:
                             return sequential(
@@ -500,11 +713,12 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
+
 
                         case SwitchSide:
                             return sequential(
@@ -515,24 +729,33 @@ public class AutoV2 extends OpMode {
                                     ))
                             );
 
+
                         case Park:
                             return sequential(
                                     follow(follower, NLZLaunchingPose_Park())
                                     //spoolOff
                             );
 
+
                     }
                     break;
 
 
+
+
                 case Cycle2:
                     switch (autoSegment) {
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(100),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
                         case Launch:
                             return sequential(
-                                    //setIntake,
-                                    //launcher.LaunchPollenAuto(2000),
-                                    //intakeOff,
+                                    waitMs(1500),
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
@@ -541,7 +764,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, LZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_LZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -552,17 +775,17 @@ public class AutoV2 extends OpMode {
                                     follow(follower, LZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_LZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffNLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
                         case IntakeHP:
                             return sequential(
-                                    //setIntake,
+                                    setIntake,
                                     follow(follower, LZLaunchingPose_HPIntake()),
                                     follow(follower, HPIntake_LZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -572,6 +795,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, LZLaunchingPose_Park())
                                     //spoolOff
                             );
+
 
                         case SwitchSide:
                             return sequential(
@@ -585,14 +809,21 @@ public class AutoV2 extends OpMode {
                     break;
 
 
+
+
                 case Cycle3:
                     switch (autoSegment) {
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(100),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
                         case Launch:
                             return sequential(
-                                    //setIntake,
-                                    //launcher.LaunchPollenAuto(2000),
-                                    //intakeOff,
+                                    waitMs(1500),
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
@@ -601,7 +832,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -612,17 +843,17 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffNLZFlowerIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
                             );
                         case IntakeHP:
                             return sequential(
-                                    //setIntake,
+                                    setIntake,
                                     follow(follower, NLZLaunchingPose_HPIntake()),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
-                                    //intakeOff,
+                                    intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
                                     instant(this::onIntakeFinished)
@@ -638,31 +869,278 @@ public class AutoV2 extends OpMode {
         }
 
 
+
+
         if (alliance == Alliance.HiveDown) {
-            switch (cycleState){}
+            switch (cycleState){
+                case Cycle1:
+                    switch (autoSegment) {
+                        case LeavePark:
+                            return sequential(
+                                    instant(() -> debugStep = "SPOOLING"),
+                                    //spoolUp,
+
+
+                                    instant(() -> debugStep = "FOLLOWING FIRST PATH"),
+                                    follow(follower, StartingPose_LaunchingPose()),
+
+
+                                    instant(() -> {
+                                        debugStep = "FIRST PATH COMPLETE";
+                                        changeSegment(AutoSegment.CheckHive);
+                                    })
+                            );
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(100),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
+                        case Launch:
+                            return sequential(
+                                    waitMs(1500),
+                                    instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
+                                    instant(() -> decideNextIntake())
+                            );
+                        case IntakeLZFlower:
+                            return sequential(
+                                    //FlowerIntake Down
+                                    follow(follower, LZLaunchingPose_LZFlower()),
+                                    setIntakeFlower,
+                                    follow(follower, LZFlower_LZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffLZFlowerIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case IntakeNLZFlower:
+                            return sequential(
+                                    //FlowerIntake Down
+                                    follow(follower, LZLaunchingPose_NLZFlower()),
+                                    setIntakeFlower,
+                                    follow(follower, NLZFlower_LZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffNLZFlowerIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case IntakeHP:
+                            return sequential(
+                                    setIntake,
+                                    follow(follower, LZLaunchingPose_HPIntake()),
+                                    follow(follower, HPIntake_LZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffHPIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case Park:
+                            return sequential(
+                                    follow(follower, LZLaunchingPose_Park())
+                                    //spoolOff
+                            );
+
+
+                        case SwitchSide:
+                            return sequential(
+                                    follow(follower, SwitchSides()),
+                                    instant(() -> swapLaunchingPoses()),
+                                    instant(() -> decideIntakeOrLaunchAfterSideSwitch(
+                                            CycleState.Cycle2
+                                    ))
+                            );
+                    }
+                    break;
+
+
+                case Cycle2:
+                    switch (autoSegment) {
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(100),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
+                        case Launch:
+                            return sequential(
+                                    waitMs(1500),
+                                    instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
+                                    instant(() -> decideNextIntake())
+                            );
+                        case IntakeLZFlower:
+                            return sequential(
+                                    //FlowerIntake Down
+                                    follow(follower, NLZLaunchingPose_LZFlower()),
+                                    setIntakeFlower,
+                                    follow(follower, LZFlower_NLZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffLZFlowerIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case IntakeNLZFlower:
+                            return sequential(
+                                    //FlowerIntake Down
+                                    follow(follower, NLZLaunchingPose_NLZFlower()),
+                                    setIntakeFlower,
+                                    follow(follower, NLZFlower_NLZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffNLZFlowerIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case IntakeHP:
+                            return sequential(
+                                    setIntake,
+                                    follow(follower, NLZLaunchingPose_HPIntake()),
+                                    follow(follower, HPIntake_NLZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffHPIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case Park:
+                            return sequential(
+                                    follow(follower, NLZLaunchingPose_Park())
+                                    //spoolOff
+                            );
+                        case SwitchSide:
+                            return sequential(
+                                    follow(follower, SwitchSides()),
+                                    instant(() -> swapLaunchingPoses()),
+                                    instant(() -> decideIntakeOrLaunchAfterSideSwitch(
+                                            CycleState.Cycle3
+                                    ))
+                            );
+                    }
+                    break;
+                case Cycle3:
+                    switch (autoSegment) {
+                        case LeavePark:
+                            return sequential(
+                                    instant(() -> debugStep = "SPOOLING"),
+                                    //spoolUp,
+
+
+                                    instant(() -> debugStep = "FOLLOWING FIRST PATH"),
+                                    follow(follower, StartingPose_LaunchingPose()),
+
+
+                                    instant(() -> {
+                                        debugStep = "FIRST PATH COMPLETE";
+                                        changeSegment(AutoSegment.CheckHive);
+                                    })
+                            );
+                        case CheckHive:
+                            return sequential(
+                                    instant(() -> debugStep = "CHECKING HIVE"),
+                                    waitMs(100),
+                                    instant(this::checkHiveBeforeLaunch)
+                            );
+                        case Launch:
+                            return sequential(
+                                    waitMs(1500),
+                                    instant(() -> intakeState = IntakeState.NoElements),
+                                    waitMs(waitTillAtag),
+                                    instant(() -> decideNextIntake())
+                            );
+
+
+                        case IntakeHP:
+                            return sequential(
+                                    setIntake,
+                                    follow(follower, NLZLaunchingPose_HPIntake()),
+                                    follow(follower, HPIntake_NLZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffHPIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+                        case IntakeNLZFlower:
+                            return sequential(
+                                    //FlowerIntake Down
+                                    follow(follower, NLZLaunchingPose_NLZFlower()),
+                                    setIntakeFlower,
+                                    follow(follower, NLZFlower_NLZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffNLZFlowerIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+
+
+                        case IntakeLZFlower:
+                            return sequential(
+                                    //FlowerIntake Down
+                                    follow(follower, NLZLaunchingPose_LZFlower()),
+                                    setIntakeFlower,
+                                    follow(follower, LZFlower_NLZLaunchingPose()),
+                                    intakeOff,
+                                    MarkOffLZFlowerIntake,
+                                    instant(() -> intakeState = IntakeState.ElementsContained),
+                                    instant(this::onIntakeFinished)
+                            );
+
+
+                        case SwitchSide:
+                            return sequential(
+                                    follow(follower, SwitchSides()),
+                                    instant(() -> swapLaunchingPoses()),
+                                    instant(() -> decideIntakeOrLaunchAfterSideSwitch(
+                                            CycleState.Cycle2
+                                    ))
+                            );
+
+
+                        case Park:
+                            return sequential(
+                                    follow(follower, NLZLaunchingPose_Park())
+                                    //spoolOff
+                            );
+
+
+                    }
+                    break;
+            }
+
+
         }
         telemetry.addLine("Alliance not set");
         return null;
 
+
     }
+
+
 
 
     // Init: Runs the init sequence.
     @Override
     public void init() {
 
+
         Scheduler.reset();
+
 
         follower = Constants.create(hardwareMap);
 
-        //intake.init(hardwareMap);
-        //launcher.init(hardwareMap);
+
+        intake.init(hardwareMap);
+        hiveCapture.init(hardwareMap);
+        turretControl.init(hardwareMap);
+
 
         // Log completed initialization to Panels and driver station (custom log function)
         log("Status", "Initialized");
+
         telemetry.update(); // Update driver station after logging
 
+
     }
+
+
 
 
     private void buildPaths() {
@@ -670,59 +1148,99 @@ public class AutoV2 extends OpMode {
     }
 
 
+
+
     // Start: Makes sure pedro starts correctly configured.
     @Override
     public void start() {
+
 
         if (!runBuild ||
                 StartingPose == null ||
                 LaunchingPose == null ||
                 LaunchingPose2 == null) {
 
+
             telemetry.addLine("ERROR: Auto setup incomplete!");
             telemetry.update();
             return;
         }
 
+
         follower.setPose(StartingPose);
         // Primary launch: selected during INIT
         OpModeStorage.LaunchingPose = LaunchingPose;
+
 
 // Secondary TeleOp launch: fixed coordinates
         OpModeStorage.LaunchingPoseSecondary =
                 poseFactory.of(37.5, 124,313);
 
+
         activeAutoCommand = autoRoutine();
+
 
         if (activeAutoCommand != null) {
             schedule(activeAutoCommand);
         }
     }
 
+
     // Loop: Updates stuff continuously.
     @Override
     public void loop() {
-
         follower.update();
         currentPose = follower.pose();
+        //turretControl.aimAtPoint(currentPose);
+
+        hiveCapture.HiveUpdate();
+
+        if (autoSegment == AutoSegment.Launch ||
+                autoSegment == AutoSegment.CheckHive) {
+
+            HiveDetect.HiveMotion motion = getCurrentHiveMotion();
+
+            if (motion == HiveDetect.HiveMotion.Falling) {
+                hiveFallingDetected = true;
+
+            } else if (motion == HiveDetect.HiveMotion.Rising) {
+                hiveFallingDetected = false;
+            }
+        }
+
+        if (autoSegment == AutoSegment.Launch ||
+                autoSegment == AutoSegment.CheckHive) {
+
+            if (getCurrentHiveMotion() == HiveDetect.HiveMotion.Falling) {
+                hiveFallingDetected = true;
+            }
+        }
+
         Scheduler.execute();
-        telemetry.addData("Pinpoint Heading", Math.toDegrees(follower.pose().heading()));
+
+        telemetry.addData("Pinpoint Heading",
+                Math.toDegrees(follower.pose().heading()));
 
         if (activeAutoCommand != null &&
                 !Scheduler.isScheduled(activeAutoCommand)) {
 
+
             activeAutoCommand = null;
+
 
             if (nextSegmentRequested) {
                 nextSegmentRequested = false;
 
+
                 activeAutoCommand = autoRoutine();
+
 
                 if (activeAutoCommand != null) {
                     schedule(activeAutoCommand);
                 }
             }
         }
+
 
         // add your other methods needed in the loop here
         //telemetryData.addData("X", follower.pose().x());
@@ -733,12 +1251,14 @@ public class AutoV2 extends OpMode {
         telemetry.addData("Follower Mode", follower.mode());
         telemetry.addData("Following", follower.following());
 
+
         telemetry.addData("X", follower.pose().x());
         telemetry.addData("Y", follower.pose().y());
         telemetry.addData(
                 "Heading",
                 Math.toDegrees(follower.pose().heading())
         );
+
 
         telemetry.addData(
                 "Distance to Launch",
@@ -748,80 +1268,128 @@ public class AutoV2 extends OpMode {
                 )
         );
 
+
         telemetry.addData("Follower Mode", follower.mode());
+        telemetry.addData("Alliance Color", locationSelected);
+        telemetry.addData("Current Hive Side", hiveSide);
+        telemetry.addData("Target AprilTag", currentHive);
+        telemetry.addData("Hive Motion", getCurrentHiveMotion());
+        telemetry.addData("Advance Amount", advanceAmount);
+        telemetry.addData("Switch After Intake", switchAfterIntake);
+        telemetry.addData("Cycle", cycleState);
+        telemetry.addData("Target Hive", currentHive);
+        telemetry.addData("Current Motion", getCurrentHiveMotion());
+        telemetry.addData("Falling Detected", hiveFallingDetected);
+        telemetry.addData("Advance Amount", advanceAmount);
+        telemetry.addData("Switch After Intake", switchAfterIntake);
+        telemetry.addData("ATAG",
+                !aTagSelected ? "Not Selected" :
+                        useATag ? "Enabled" : "Disabled");
         telemetry.update();
     }
 
 
+
+
     // Init Loop: Runs the selection in init.
+
 
     @Override
     public void init_loop() {
         super.init_loop();
         telemetry.clearAll();
 
+
         // RESET ALL SELECTIONS
         if (gamepad1.circle) {
+            currentHive = "";
+            hiveSide = "";
+
+            aTagSelected = false;
+            useATag = true;
+            launchesThisCycle = 0;
+
             alliance = Alliance.UNKNOWN;
             location = AutoStartLocation.UNKNOWN;
             startpose = StartPose.Unknown;
             launchpose = LaunchPose.Unknown;
 
+
             humanPlayerIntake = HumanPlayerIntake.UNKNOWN;
             closeFlowerIntake = CloseFlowerIntake.UNKNOWN;
             farFlowerIntake = FarFlowerIntake.UNKNOWN;
+
 
             allianceSelected = "";
             locationSelected = "";
             startposeSelected = "";
             launchposeSelected = "";
 
+
             humanplayerintakeselected = "";
             closeflowerintakeselected = "";
             farflowerintakeselected = "";
+
 
             StartingPose = null;
             LaunchingPose = null;
             LaunchingPose2 = null;
 
+
             runBuild = false;
 
+
             telemetry.addLine("AUTO SETUP RESET");
+            telemetry.addData("Alliance Color", locationSelected);
+            telemetry.addData("Current Hive Side", hiveSide);
+            telemetry.addData("Target AprilTag", currentHive);
             telemetry.update();
             return;
         }
 
+
         telemetry.addLine("===== AUTO SETUP =====");
+
 
         // 1. ALLIANCE / HIVE
         if (alliance == Alliance.UNKNOWN) {
             telemetry.addLine("STEP 1/7: SELECT HIVE");
-            telemetry.addLine("DPAD UP: HiveUp");
-            telemetry.addLine("DPAD DOWN: HiveDown");
+            telemetry.addLine("DPAD UP: Scoring");
+            telemetry.addLine("DPAD DOWN: Audience");
 
             if (gamepad1.dpad_up) {
                 alliance = Alliance.HiveUp;
-                allianceSelected = "HiveUp";
+                allianceSelected = "Scoring";
+                hiveSide = "Scoring";
+
             } else if (gamepad1.dpad_down) {
                 alliance = Alliance.HiveDown;
-                allianceSelected = "HiveDown";
+                allianceSelected = "Audience";
+                hiveSide = "Audience";
             }
         }
 
-        // 2. START LOCATION
+
+        // 2. Alliance
         else if (location == AutoStartLocation.UNKNOWN) {
-            telemetry.addLine("STEP 2/7: SELECT START LOCATION");
+            telemetry.addLine("STEP 2/7: SELECT ALLIANCE");
             telemetry.addLine("DPAD LEFT: Red");
             telemetry.addLine("DPAD RIGHT: Blue");
 
             if (gamepad1.dpad_left) {
                 location = AutoStartLocation.Red;
                 locationSelected = "Red";
+
+                currentHive = "Red" + hiveSide;
+
             } else if (gamepad1.dpad_right) {
                 location = AutoStartLocation.Blue;
                 locationSelected = "Blue";
+
+                currentHive = "Blue" + hiveSide;
             }
         }
+
 
         // 3. STARTING POSE
         else if (startpose == StartPose.Unknown) {
@@ -829,17 +1397,21 @@ public class AutoV2 extends OpMode {
             telemetry.addLine("DPAD UP: Primary");
             telemetry.addLine("DPAD DOWN: Secondary");
 
+
             if (gamepad1.dpad_up) {
                 startpose = StartPose.Primary;
                 startposeSelected = "Primary";
+
 
                 StartingPose = (alliance == Alliance.HiveUp)
                         ? NLZstartPosePrimary
                         : LZstartPosePrimary;
 
+
             } else if (gamepad1.dpad_down) {
                 startpose = StartPose.Secondary;
                 startposeSelected = "Secondary";
+
 
                 StartingPose = (alliance == Alliance.HiveUp)
                         ? NLZstartPoseSecondary
@@ -847,15 +1419,18 @@ public class AutoV2 extends OpMode {
             }
         }
 
+
         // 4. LAUNCHING POSE
         else if (launchpose == LaunchPose.Unknown) {
             telemetry.addLine("STEP 4/7: SELECT LAUNCHING POSE");
             telemetry.addLine("DPAD LEFT: Primary");
             telemetry.addLine("DPAD RIGHT: Secondary");
 
+
             if (gamepad1.dpad_left) {
                 launchpose = LaunchPose.Primary;
                 launchposeSelected = "Primary";
+
 
                 if (alliance == Alliance.HiveUp) {
                     LaunchingPose = NLZLaunchPosePrimary;
@@ -865,9 +1440,11 @@ public class AutoV2 extends OpMode {
                     LaunchingPose2 = NLZLaunchPosePrimary;
                 }
 
+
             } else if (gamepad1.dpad_right) {
                 launchpose = LaunchPose.Secondary;
                 launchposeSelected = "Secondary";
+
 
                 if (alliance == Alliance.HiveUp) {
                     LaunchingPose = NLZLaunchPoseSecondary;
@@ -879,11 +1456,13 @@ public class AutoV2 extends OpMode {
             }
         }
 
+
         // 5. HUMAN PLAYER INTAKE
         else if (humanPlayerIntake == HumanPlayerIntake.UNKNOWN) {
             telemetry.addLine("STEP 5/7: HUMAN PLAYER INTAKE");
             telemetry.addLine("DPAD UP: Use / Open");
             telemetry.addLine("DPAD DOWN: Skip / Closed");
+
 
             if (gamepad1.dpad_up) {
                 humanPlayerIntake = HumanPlayerIntake.UNUSED;
@@ -894,11 +1473,13 @@ public class AutoV2 extends OpMode {
             }
         }
 
+
         // 6. CLOSE FLOWER INTAKE
         else if (closeFlowerIntake == CloseFlowerIntake.UNKNOWN) {
             telemetry.addLine("STEP 6/7: CLOSE FLOWER INTAKE");
             telemetry.addLine("DPAD LEFT: Use / Open");
             telemetry.addLine("DPAD RIGHT: Skip / Closed");
+
 
             if (gamepad1.dpad_left) {
                 closeFlowerIntake = CloseFlowerIntake.UNUSED;
@@ -909,11 +1490,13 @@ public class AutoV2 extends OpMode {
             }
         }
 
+
         // 7. FAR FLOWER INTAKE
         else if (farFlowerIntake == FarFlowerIntake.UNKNOWN) {
             telemetry.addLine("STEP 7/7: FAR FLOWER INTAKE");
             telemetry.addLine("DPAD UP: Use / Open");
             telemetry.addLine("DPAD DOWN: Skip / Closed");
+
 
             if (gamepad1.dpad_up) {
                 farFlowerIntake = FarFlowerIntake.UNUSED;
@@ -924,6 +1507,24 @@ public class AutoV2 extends OpMode {
             }
         }
 
+        // 8. APRILTAG SELECTION
+        else if (!aTagSelected) {
+
+            telemetry.addLine("STEP 8/8: APRILTAG MODE");
+            telemetry.addLine("DPAD LEFT: Enable ATAG");
+            telemetry.addLine("DPAD RIGHT: Disable ATAG");
+
+            if (gamepad1.dpad_left) {
+                useATag = true;
+                aTagSelected = true;
+
+            } else if (gamepad1.dpad_right) {
+                useATag = false;
+                aTagSelected = true;
+            }
+        }
+
+
         // ALL SELECTIONS COMPLETE
         else {
             if (!runBuild) {
@@ -932,8 +1533,10 @@ public class AutoV2 extends OpMode {
                 runBuild = true;
             }
 
+
             telemetry.addLine("");
             telemetry.addLine("===== READY FOR PLAY =====");
+
 
             telemetry.addData("Start X", StartingPose.x());
             telemetry.addData("Start Y", StartingPose.y());
@@ -941,6 +1544,7 @@ public class AutoV2 extends OpMode {
                     "Start Heading",
                     Math.toDegrees(StartingPose.heading())
             );
+
 
             telemetry.addData("Launch X", LaunchingPose.x());
             telemetry.addData("Launch Y", LaunchingPose.y());
@@ -950,36 +1554,54 @@ public class AutoV2 extends OpMode {
             );
         }
 
+
         // ALWAYS DISPLAY CURRENT SELECTIONS
         telemetry.addLine("");
         telemetry.addLine("===== CURRENT SELECTIONS =====");
 
+
         telemetry.addData("Hive", allianceSelected.isEmpty()
                 ? "Not selected" : allianceSelected);
+
 
         telemetry.addData("Start Location", locationSelected.isEmpty()
                 ? "Not selected" : locationSelected);
 
+
         telemetry.addData("Starting Pose", startposeSelected.isEmpty()
                 ? "Not selected" : startposeSelected);
+
 
         telemetry.addData("Launching Pose", launchposeSelected.isEmpty()
                 ? "Not selected" : launchposeSelected);
 
+
         telemetry.addData("HP Intake", humanplayerintakeselected.isEmpty()
                 ? "Not selected" : humanplayerintakeselected);
+
 
         telemetry.addData("Close Flower", closeflowerintakeselected.isEmpty()
                 ? "Not selected" : closeflowerintakeselected);
 
+
         telemetry.addData("Far Flower", farflowerintakeselected.isEmpty()
                 ? "Not selected" : farflowerintakeselected);
+
 
         telemetry.addLine("");
         telemetry.addLine("CIRCLE: Reset all selections");
 
+        telemetry.addData("Alliance Color", locationSelected);
+        telemetry.addData("Hive Side", hiveSide);
+        telemetry.addData("Target AprilTag", currentHive);
+
+
         telemetry.update();
     }
+
+
+
+
 
 
 
@@ -988,25 +1610,35 @@ public class AutoV2 extends OpMode {
     // Assumes yeet position is always the same throughout autonomous
 
 
+
+
     //public void setPathState(int pState) {
     //pathState = pState;
     //}
 
 
+
+
     // Custom logging function to support telemetry and Panels
 
 
+
+
     private void log(String caption, Object... text) {
+
 
         if (text.length == 1) {
             telemetry.addData(caption, text[0]);
             //panelsTelemetry.debug(caption + ": " + text[0]);
 
+
         } else if (text.length >= 2) {
             StringBuilder message = new StringBuilder();
 
+
             for (int i = 0; i < text.length; i++) {
                 message.append(text[i]);
+
 
                 if (i < text.length - 1) {
                     message.append(" ");
@@ -1022,3 +1654,4 @@ public class AutoV2 extends OpMode {
         OpModeStorage.Park = follower.pose();
     }
 }
+

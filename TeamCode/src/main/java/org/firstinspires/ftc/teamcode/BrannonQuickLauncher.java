@@ -8,6 +8,7 @@ import static com.pedropathing.ivy.groups.Groups.sequential;
 import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
+import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PIDFCoefficients;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -24,16 +25,16 @@ public class BrannonQuickLauncher {
     public double f = 0.95;
 
     //FireSpeed is in Degrees per second
-    public double FireSpeed = 150;
+    public double FireSpeed = 30;
     //155 is a good FireSpeed for swapped robot/forward spin.
 
     public void init(HardwareMap hwMap) {
 
         Launcher1 = hwMap.get(DcMotorEx.class, "Launcher1");
         Launcher1.setMode(DcMotorEx.RunMode.RUN_USING_ENCODER);
-        Launcher1.setDirection(DcMotorEx.Direction.REVERSE);
+        Launcher1.setDirection(DcMotorEx.Direction.FORWARD);
 
-        setPID();
+        //setPID();
     }
 
     public void setPID() {
