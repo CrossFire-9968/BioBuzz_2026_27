@@ -46,6 +46,10 @@ public class BrannonQuickLauncher {
             Launcher1.setVelocity(FireSpeed, AngleUnit.DEGREES);
         }
 
+    public void simpleLaunchOff(){
+        Launcher1.setVelocity(0);
+    }
+
 //    public void stop() {
 //        LaunchOff();
 //    }

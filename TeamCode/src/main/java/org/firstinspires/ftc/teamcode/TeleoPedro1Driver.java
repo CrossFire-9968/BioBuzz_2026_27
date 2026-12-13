@@ -145,6 +145,7 @@ public class TeleoPedro1Driver extends OpMode {
 
         if (gamepad1.left_bumper) {
 
+            brannonQuickLauncher.simpleLaunch();
             intake.launch();
 
         } else if (gamepad1.right_bumper) {
@@ -158,24 +159,13 @@ public class TeleoPedro1Driver extends OpMode {
         } else {
 
             intake.stoptake();
+            brannonQuickLauncher.simpleLaunchOff();
         }
 
         // =====================================
         // LAUNCHER CONTROLS
         // =====================================
 
-        if (gamepad1.left_bumper) {
-
-            //launcher.SpoolUpAndLaunch(160.8);
-
-            if (gamepad1.right_bumper) {
-                //launcher.LaunchPollen();
-            }
-
-        } else {
-
-            //launcher.LaunchOff();
-        }
 
         // =====================================
         // IMU CONTROL

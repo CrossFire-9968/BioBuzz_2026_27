@@ -43,6 +43,7 @@ public class AutoV2 extends OpMode {
     public HiveDetect hiveCapture = new HiveDetect();
     double advanceAmount = 1;
     double waitTillAtag = 1000;
+    double launchTime = 2000;
     double IntakeCount = 0;
     private Command activeAutoCommand;
     private boolean nextSegmentRequested = false;
@@ -621,6 +622,8 @@ public class AutoV2 extends OpMode {
     // Pedro commands:
     Command setIntake = instant(() ->intake.intake());
 
+    Command launch = instant(() ->intake.launch());
+
 
     Command intakeOff = instant(() ->intake.stoptake());
 
@@ -677,7 +680,9 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    waitMs(1500),
+                                    //launch,
+//                                    waitMs(launchTime),
+//                                    intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -753,7 +758,9 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    waitMs(1500),
+                                    //launch,
+//                                    waitMs(launchTime),
+//                                    intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -821,7 +828,9 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    waitMs(1500),
+                                    //launch,
+//                                    waitMs(launchTime),
+//                                    intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -898,7 +907,9 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    waitMs(1500),
+                                    //launch,
+//                                    waitMs(launchTime),
+//                                    intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -964,7 +975,10 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    waitMs(1500),
+                                    //launch,
+launch,
+                                    waitMs(launchTime),
+                                    intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -1041,7 +1055,9 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    waitMs(1500),
+                                    //launch,
+//                                    waitMs(launchTime),
+//                                    intakeOff,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -1130,6 +1146,7 @@ public class AutoV2 extends OpMode {
         intake.init(hardwareMap);
         hiveCapture.init(hardwareMap);
         turretControl.init(hardwareMap);
+        brannonQuickLauncher.init(hardwareMap);
 
 
         // Log completed initialization to Panels and driver station (custom log function)
@@ -1190,7 +1207,7 @@ public class AutoV2 extends OpMode {
     @Override
     public void loop() {
         follower.update();
-        currentPose = follower.pose();
+        currentPose = follower.pose();tn bmfklirfk9p'  '
         //turretControl.aimAtPoint(currentPose);
 
         hiveCapture.HiveUpdate();
