@@ -16,7 +16,9 @@ public class Intake
     public CRServo IntakeServo2;
     public CRServo TowerServo1;
     public CRServo TowerServo2;
+    private Servo ServoArm1;
 
+    boolean FlowerMechState;
 
     public void init(HardwareMap hwMap)
     {
@@ -25,16 +27,17 @@ public class Intake
         Intake.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         IntakeServo1 = hwMap.get(CRServo.class, "IntakeServo1");
-        IntakeServo1.setDirection(CRServo.Direction.REVERSE);
+        IntakeServo1.setDirection(CRServo.Direction.FORWARD);
 
         IntakeServo2 = hwMap.get(CRServo.class, "IntakeServo2");
-        IntakeServo2.setDirection(CRServo.Direction.REVERSE);
+        IntakeServo2.setDirection(CRServo.Direction.FORWARD);
 
         TowerServo1 = hwMap.get(CRServo.class, "TowerServo1");
         TowerServo1.setDirection(CRServo.Direction.FORWARD);
 
         TowerServo2 = hwMap.get(CRServo.class, "TowerServo2");
         TowerServo2.setDirection(CRServo.Direction.FORWARD);
+        ServoArm1 = hwMap.get(Servo.class, "ServoArm1");
 
         this.stop();
     }
@@ -44,20 +47,21 @@ public class Intake
     }
     public void intake() {
         Intake.setPower(-1);
-        IntakeServo1.setPower(-1);
-        IntakeServo2.setPower(0.5);
+        IntakeServo1.setPower(1);
+        IntakeServo2.setPower(-1);
     }
     public void outake() {
         Intake.setPower(1);
-        IntakeServo1.setPower(1);
-        IntakeServo2.setPower(-1);
+        IntakeServo1.setPower(-1);
+        IntakeServo2.setPower(1);
         TowerServo1.setPower(1);
         TowerServo2.setPower(-1);
     }
-    public void launch () {
+
+    public void launch() {
         Intake.setPower(-1);
-        IntakeServo1.setPower(-1);
-        IntakeServo2.setPower(1);
+        IntakeServo1.setPower(1);
+        IntakeServo2.setPower(-1);
         TowerServo1.setPower(-1);
         TowerServo2.setPower(1);
     }
@@ -70,7 +74,30 @@ public class Intake
         TowerServo1.setPower(0);
         TowerServo2.setPower(0);
     }
+    public void PositionHome()
+    {
+        double homePosition = 0;
+        ServoArm1.setPosition(homePosition);
+    }
 
+    // Stop feeder servo
+    public void PositionDeployed()
+    {
+        double DeployedPosition = 0.8;
+        ServoArm1.setPosition(DeployedPosition);
+    }
+    public void EmptyFlower() {
+        if(FlowerMechState == true) {
+            FlowerMechState = false;
+            PositionDeployed();
+            intake();
+        }
+        else if (FlowerMechState == false) {
+            FlowerMechState = true;
+            PositionHome();
+            stoptake();
+        }
+    }
     public void stop() {
         double stopPower = 0.0;
         Intake.setPower(stopPower);
