@@ -17,6 +17,7 @@ public class Intake
     public CRServo TowerServo1;
     public CRServo TowerServo2;
     private Servo ServoArm1;
+    private Servo ServoArm2;
 
     boolean FlowerMechState;
 
@@ -37,7 +38,10 @@ public class Intake
 
         TowerServo2 = hwMap.get(CRServo.class, "TowerServo2");
         TowerServo2.setDirection(CRServo.Direction.FORWARD);
+
         ServoArm1 = hwMap.get(Servo.class, "ServoArm1");
+        ServoArm2 = hwMap.get(Servo.class, "ServoArm2");
+
 
         this.stop();
     }
@@ -76,12 +80,15 @@ public class Intake
     {
         double homePosition = 0;
         ServoArm1.setPosition(homePosition);
+        ServoArm2.setPosition(homePosition)
     }
     // Stop feeder servo
     public void PositionDeployed()
     {
-        double DeployedPosition = 0.8;
-        ServoArm1.setPosition(DeployedPosition);
+        double DeployedPosition1 = 0.8;
+        double DeployedPosition2 = -0.8;
+        ServoArm1.setPosition(DeployedPosition1);
+        ServoArm2.setPosition(DeployedPosition2);
     }
     public void EmptyFlower() {
         if(FlowerMechState == false) {
