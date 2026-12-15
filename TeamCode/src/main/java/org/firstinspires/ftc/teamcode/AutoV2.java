@@ -1207,7 +1207,7 @@ launch,
     @Override
     public void loop() {
         follower.update();
-        currentPose = follower.pose();tn bmfklirfk9p'  '
+        currentPose = follower.pose();
         //turretControl.aimAtPoint(currentPose);
 
         hiveCapture.HiveUpdate();

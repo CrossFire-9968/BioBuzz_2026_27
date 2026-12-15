@@ -32,7 +32,7 @@ public class TeleoPedro extends OpMode {
 
     public ServoArm servoArm = new ServoArm();
     public Intake intake = new Intake();
-    public BrannonQuickLauncher brannonQuickLauncher = new BrannonQuickLauncher();
+    public Launcher launcher = new Launcher();
     public TurretControl turretControl = new TurretControl();
 
     // Drivetrain motors
@@ -55,9 +55,10 @@ public class TeleoPedro extends OpMode {
         follower.setPose(OpModeStorage.Park);
 
         intake.init(hardwareMap);
-        brannonQuickLauncher.init(hardwareMap);
+//        brannonQuickLauncher.init(hardwareMap);
         //launcher.init(hardwareMap);
         turretControl.init(hardwareMap);
+        launcher.init(hardwareMap);
 
         frontLeftDrive = hardwareMap.get(
                 DcMotor.class, "Motor_LF"
@@ -139,7 +140,7 @@ public class TeleoPedro extends OpMode {
     @Override
     public void loop() {
 
-        brannonQuickLauncher.simpleLaunch();
+//        brannonQuickLauncher.simpleLaunch();
         // =====================================
         // INTAKE CONTROLS
         // =====================================
@@ -149,6 +150,7 @@ public class TeleoPedro extends OpMode {
         if (gamepad1.left_bumper) {
 
             intake.launch();
+            launcher.SpoolUpAndLaunch(145);
 
         } else if (gamepad1.right_bumper) {
 
