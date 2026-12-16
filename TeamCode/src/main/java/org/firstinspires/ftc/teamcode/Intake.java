@@ -80,7 +80,7 @@ public class Intake
     {
         double homePosition = 0;
         ServoArm1.setPosition(homePosition);
-        ServoArm2.setPosition(homePosition)
+        ServoArm2.setPosition(homePosition);
     }
     // Stop feeder servo
     public void PositionDeployed()

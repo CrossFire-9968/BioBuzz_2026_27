@@ -25,6 +25,8 @@ import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 
 
 
+import org.firstinspires.ftc.robotcore.external.hardware.camera.WebcamName;
+import org.firstinspires.ftc.vision.VisionPortal;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import static com.pedropathing.ivy.commands.Commands.instant;
 
@@ -40,6 +42,7 @@ public class AutoV2 extends OpMode {
     public TurretControl turretControl = new TurretControl();
     private String debugStep = "NOT STARTED";
     public Intake intake = new Intake();
+    public Launcher launcher = new Launcher();
     public HiveDetect hiveCapture = new HiveDetect();
     double advanceAmount = 1;
     double waitTillAtag = 1000;
@@ -177,7 +180,84 @@ public class AutoV2 extends OpMode {
     }
 
 
+    // Switch to the existing fixed-count autonomous if vision is unavailable.
+    private void disableATagForCameraFailure(String reason) {
+        useATag = false;
+        cameraReady = false;
+        hiveFallingDetected = false;
+        cameraStatus = "ATAG fallback: " + reason;
+        // Do not reopen a failed VisionPortal during this OpMode.
+        // The FTC SDK automatically tears down the portal when the OpMode ends.
+    }
+
+    // Called only when the driver selects Enable ATAG during INIT.
+    private void initOptionalCamera() {
+        if (!useATag) return;
+
+        try {
+            // Hardware configuration alone does not prove the webcam is plugged in.
+            hiveWebcam = hardwareMap.get(WebcamName.class, CAMERA_NAME);
+            if (hiveWebcam == null || !hiveWebcam.isAttached()) {
+                disableATagForCameraFailure("Webcam unplugged");
+                return;
+            }
+
+            // Reuse a portal if INIT selections were reset. Do not rebuild it.
+            if (!cameraOpenAttempted) {
+                cameraOpenAttempted = true;
+                cameraOpenStarted = System.nanoTime();
+                hiveCapture.init(hardwareMap);
+            }
+
+            updateCameraStatus(false);
+        } catch (RuntimeException e) {
+            disableATagForCameraFailure("Initialization failed: " + e.getClass().getSimpleName());
+        }
+    }
+
+    // Nonblocking readiness check in INIT and during autonomous.
+    // At PLAY, use the fixed routine if the webcam is not yet streaming.
+    private void updateCameraStatus(boolean requireStreaming) {
+        if (!useATag) return;
+
+        try {
+            long now = System.nanoTime();
+            if (hiveWebcam == null || hiveCapture.visionPortal == null) {
+                disableATagForCameraFailure("Camera not initialized");
+                return;
+            }
+
+            if (lastCameraUsbCheck == 0 || now - lastCameraUsbCheck >= CAMERA_USB_CHECK_NS) {
+                lastCameraUsbCheck = now;
+                if (!hiveWebcam.isAttached()) {
+                    disableATagForCameraFailure("Webcam disconnected");
+                    return;
+                }
+            }
+
+            VisionPortal.CameraState state = hiveCapture.visionPortal.getCameraState();
+            if (state == VisionPortal.CameraState.STREAMING) {
+                cameraReady = true;
+                cameraStatus = "Streaming";
+            } else if (state == VisionPortal.CameraState.ERROR ||
+                    state == VisionPortal.CameraState.CAMERA_DEVICE_CLOSED ||
+                    state == VisionPortal.CameraState.CLOSING_CAMERA_DEVICE) {
+                disableATagForCameraFailure("Camera state: " + state);
+            } else if (requireStreaming || now - cameraOpenStarted >= CAMERA_OPEN_TIMEOUT_NS) {
+                disableATagForCameraFailure("Camera not streaming: " + state);
+            } else {
+                cameraReady = false;
+                cameraStatus = "Starting camera: " + state;
+            }
+        } catch (RuntimeException e) {
+            disableATagForCameraFailure("Camera check failed: " + e.getClass().getSimpleName());
+        }
+    }
+
     private HiveDetect.HiveMotion getCurrentHiveMotion() {
+        if (!useATag || !cameraReady || hiveCapture.hiveState == null) {
+            return HiveDetect.HiveMotion.None;
+        }
 
         switch (currentHive) {
 
@@ -435,7 +515,7 @@ public class AutoV2 extends OpMode {
 
 
     // General poses:
-    private Pose Park = poseFactory.of(16, 92.926, 0);
+    private Pose Park = poseFactory.of(16, 92.926, 180);
 
 
 
@@ -597,6 +677,17 @@ public class AutoV2 extends OpMode {
     // Misc:
     private boolean useATag = true;
     private boolean aTagSelected = false;
+
+    // Camera is optional. Never open it when ATAG is disabled.
+    private static final String CAMERA_NAME = "Webcam 1";
+    private static final long CAMERA_OPEN_TIMEOUT_NS = 4_000_000_000L;
+    private static final long CAMERA_USB_CHECK_NS = 250_000_000L;
+    private WebcamName hiveWebcam;
+    private boolean cameraOpenAttempted = false;
+    private boolean cameraReady = false;
+    private long cameraOpenStarted = 0;
+    private long lastCameraUsbCheck = 0;
+    private String cameraStatus = "Not selected";
     private int launchesThisCycle = 0;
     boolean runBuild = false;
     public static String allianceSelected = "";
@@ -622,7 +713,11 @@ public class AutoV2 extends OpMode {
     // Pedro commands:
     Command setIntake = instant(() ->intake.intake());
 
-    Command launch = instant(() ->intake.launch());
+    Command launchSpool = instant(() ->launcher.SpoolUpAndLaunch(150));
+
+    Command startThroughput = instant(() ->intake.launch());
+
+    Command stopThroughput = instant(() ->intake.stoptake());
 
 
     Command intakeOff = instant(() ->intake.stoptake());
@@ -633,12 +728,10 @@ public class AutoV2 extends OpMode {
             waitMs(1500)
     );
 
-
-    //Command spoolUp = instant(() -> launcher.SpoolUpAndLaunch(160.8));
-    //Command spoolOff = instant(() -> launcher.LaunchOff());
+    Command flowerIntakeDown = instant(() -> intake.PositionDeployed());
 
 
-
+    Command flowerIntakeUp = instant(() -> intake.PositionHome());
 
     Command MarkOffHPIntake = instant(() -> humanPlayerIntake = HumanPlayerIntake.USED);
 
@@ -664,7 +757,7 @@ public class AutoV2 extends OpMode {
                         case LeavePark:
                             return sequential(
                                     instant(() -> debugStep = "SPOOLING"),
-                                    //spoolUp,
+                                    launchSpool,
                                     instant(() -> debugStep = "FOLLOWING FIRST PATH"),
                                     follow(follower, StartingPose_LaunchingPose()),
                                     instant(() -> {
@@ -680,9 +773,10 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    //launch,
-//                                    waitMs(launchTime),
-//                                    intakeOff,
+                                    flowerIntakeUp,
+                                    startThroughput,
+                                    waitMs(launchTime),
+                                    stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
@@ -701,7 +795,7 @@ public class AutoV2 extends OpMode {
                             );
                         case IntakeNLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
@@ -714,7 +808,7 @@ public class AutoV2 extends OpMode {
 
                         case IntakeLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
@@ -758,16 +852,17 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    //launch,
-//                                    waitMs(launchTime),
-//                                    intakeOff,
+                                    flowerIntakeUp,
+                                    startThroughput,
+                                    waitMs(launchTime),
+                                    stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, LZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_LZLaunchingPose()),
@@ -778,7 +873,7 @@ public class AutoV2 extends OpMode {
                             );
                         case IntakeNLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, LZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_LZLaunchingPose()),
@@ -828,16 +923,17 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    //launch,
-//                                    waitMs(launchTime),
-//                                    intakeOff,
+                                    flowerIntakeUp,
+                                    startThroughput,
+                                    waitMs(launchTime),
+                                    stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
@@ -848,7 +944,7 @@ public class AutoV2 extends OpMode {
                             );
                         case IntakeNLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
@@ -887,7 +983,7 @@ public class AutoV2 extends OpMode {
                         case LeavePark:
                             return sequential(
                                     instant(() -> debugStep = "SPOOLING"),
-                                    //spoolUp,
+                                    launchSpool,
 
 
                                     instant(() -> debugStep = "FOLLOWING FIRST PATH"),
@@ -907,16 +1003,17 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    //launch,
-//                                    waitMs(launchTime),
-//                                    intakeOff,
+                                    flowerIntakeUp,
+                                    startThroughput,
+                                    waitMs(launchTime),
+                                    stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, LZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_LZLaunchingPose()),
@@ -927,7 +1024,7 @@ public class AutoV2 extends OpMode {
                             );
                         case IntakeNLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, LZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_LZLaunchingPose()),
@@ -975,17 +1072,17 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    //launch,
-launch,
+                                    flowerIntakeUp,
+                                    startThroughput,
                                     waitMs(launchTime),
-                                    intakeOff,
+                                    stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
                         case IntakeLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
@@ -996,7 +1093,7 @@ launch,
                             );
                         case IntakeNLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
@@ -1055,14 +1152,14 @@ launch,
                             );
                         case Launch:
                             return sequential(
-                                    //launch,
-//                                    waitMs(launchTime),
-//                                    intakeOff,
+                                    flowerIntakeUp,
+                                    startThroughput,
+                                    waitMs(launchTime),
+                                    stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
-
 
                         case IntakeHP:
                             return sequential(
@@ -1076,7 +1173,7 @@ launch,
                             );
                         case IntakeNLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_NLZFlower()),
                                     setIntakeFlower,
                                     follow(follower, NLZFlower_NLZLaunchingPose()),
@@ -1089,7 +1186,7 @@ launch,
 
                         case IntakeLZFlower:
                             return sequential(
-                                    //FlowerIntake Down
+                                    flowerIntakeDown,
                                     follow(follower, NLZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_NLZLaunchingPose()),
@@ -1144,7 +1241,8 @@ launch,
 
 
         intake.init(hardwareMap);
-        hiveCapture.init(hardwareMap);
+        launcher.init(hardwareMap);
+        // Webcam is initialized only if Enable ATAG is selected.
         turretControl.init(hardwareMap);
         brannonQuickLauncher.init(hardwareMap);
 
@@ -1180,9 +1278,16 @@ launch,
 
             telemetry.addLine("ERROR: Auto setup incomplete!");
             telemetry.update();
+            requestOpModeStop();
             return;
         }
 
+
+        // Never wait for a camera to start once the match begins.
+        if (useATag) {
+            lastCameraUsbCheck = 0;
+            updateCameraStatus(true);
+        }
 
         follower.setPose(StartingPose);
         // Primary launch: selected during INIT
@@ -1210,26 +1315,27 @@ launch,
         currentPose = follower.pose();
         //turretControl.aimAtPoint(currentPose);
 
-        hiveCapture.HiveUpdate();
+        if (useATag) {
+            updateCameraStatus(true);
 
-        if (autoSegment == AutoSegment.Launch ||
-                autoSegment == AutoSegment.CheckHive) {
+            if (useATag && cameraReady) {
+                try {
+                    hiveCapture.HiveUpdate();
 
-            HiveDetect.HiveMotion motion = getCurrentHiveMotion();
+                    if (autoSegment == AutoSegment.Launch ||
+                            autoSegment == AutoSegment.CheckHive) {
 
-            if (motion == HiveDetect.HiveMotion.Falling) {
-                hiveFallingDetected = true;
+                        HiveDetect.HiveMotion motion = getCurrentHiveMotion();
 
-            } else if (motion == HiveDetect.HiveMotion.Rising) {
-                hiveFallingDetected = false;
-            }
-        }
-
-        if (autoSegment == AutoSegment.Launch ||
-                autoSegment == AutoSegment.CheckHive) {
-
-            if (getCurrentHiveMotion() == HiveDetect.HiveMotion.Falling) {
-                hiveFallingDetected = true;
+                        if (motion == HiveDetect.HiveMotion.Falling) {
+                            hiveFallingDetected = true;
+                        } else if (motion == HiveDetect.HiveMotion.Rising) {
+                            hiveFallingDetected = false;
+                        }
+                    }
+                } catch (RuntimeException e) {
+                    disableATagForCameraFailure("Vision update failed: " + e.getClass().getSimpleName());
+                }
             }
         }
 
@@ -1299,6 +1405,7 @@ launch,
         telemetry.addData("Falling Detected", hiveFallingDetected);
         telemetry.addData("Advance Amount", advanceAmount);
         telemetry.addData("Switch After Intake", switchAfterIntake);
+        telemetry.addData("Camera", cameraStatus);
         telemetry.addData("ATAG",
                 !aTagSelected ? "Not Selected" :
                         useATag ? "Enabled" : "Disabled");
@@ -1324,6 +1431,8 @@ launch,
 
             aTagSelected = false;
             useATag = true;
+            cameraReady = false;
+            cameraStatus = "Not selected";
             launchesThisCycle = 0;
 
             alliance = Alliance.UNKNOWN;
@@ -1534,16 +1643,23 @@ launch,
             if (gamepad1.dpad_left) {
                 useATag = true;
                 aTagSelected = true;
+                initOptionalCamera();
 
             } else if (gamepad1.dpad_right) {
                 useATag = false;
                 aTagSelected = true;
+                cameraReady = false;
+                cameraStatus = "Disabled by driver";
             }
         }
 
 
         // ALL SELECTIONS COMPLETE
         else {
+            if (useATag) {
+                updateCameraStatus(false);
+            }
+
             if (!runBuild) {
                 buildPaths();
                 follower.setPose(StartingPose);
@@ -1611,6 +1727,9 @@ launch,
         telemetry.addData("Alliance Color", locationSelected);
         telemetry.addData("Hive Side", hiveSide);
         telemetry.addData("Target AprilTag", currentHive);
+        telemetry.addData("Camera", cameraStatus);
+        telemetry.addData("ATAG", !aTagSelected ? "Not Selected" :
+                useATag ? "Enabled" : "Disabled");
 
 
         telemetry.update();
@@ -1671,4 +1790,3 @@ launch,
         OpModeStorage.Park = follower.pose();
     }
 }
-
