@@ -133,9 +133,6 @@ public class TeleoPedro extends OpMode {
     @Override
     public void loop() {
 
-        // =====================================
-        // INTAKE CONTROLS
-        // =====================================
 
         if (gamepad2.triangle) {
 
