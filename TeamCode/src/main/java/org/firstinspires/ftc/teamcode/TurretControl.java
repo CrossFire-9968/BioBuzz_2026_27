@@ -42,6 +42,8 @@ public class TurretControl {
      */
     private static final double MAX_LEFT_DEG = -100;
     private static final double MAX_RIGHT_DEG = 100;
+    private static final double TURRET_ANGLE_MULTIPLIER = 0.90;
+
 
     public void Turret(Servo turretServo) {
         this.turretServo = turretServo;
@@ -95,7 +97,7 @@ public class TurretControl {
 
         turretAngle = normalizeAngle(
                 targetAngle - robotHeading
-        );
+        ) * TURRET_ANGLE_MULTIPLIER;
 
         //--------------------------------------------------
         // 5. Limit turret motion
