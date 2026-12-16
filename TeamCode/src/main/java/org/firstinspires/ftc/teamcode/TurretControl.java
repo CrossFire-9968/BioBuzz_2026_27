@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode;
 
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.hardware.HardwareMap;
-import com.qualcomm.robotcore.hardware.AnalogInput;
 import com.qualcomm.robotcore.hardware.Servo;
 
 public class TurretControl {
@@ -11,42 +10,24 @@ public class TurretControl {
 
     public double turretAngle;
     public double targetAngle;
+    public double relativeAngle;
+    public double servoPosition;
+    public boolean inDeadZone;
 
-    private static final double CENTER_POSITION = 0.813;
+    public double TURRET_OFFSET_DEG = 125;
 
-    //Turret ratio is 2.75:1
+    private static final double MAX_LEFT_DEG = -160;
+    private static final double MAX_RIGHT_DEG = 160;
+
+    private static final double TURRET_ANGLE_MULTIPLIER =
+            2.75 / 3.2 * 0.85;
+
     public void init(HardwareMap hwMap) {
 
         turretServo = hwMap.get(Servo.class, "turret");
 
         turretServo.setDirection(Servo.Direction.REVERSE);
-
-        //turretServo.setPosition(CENTER_POSITION);
     }
-
-    // Servo object
-
-    /*
-     * Servo tuning values
-     *
-     * Example:
-     * Servo position 0.5 = turret facing forward
-     * Servo position 0.0 = full left
-     * Servo position 1.0 = full right
-     *
-     * Adjust these for your robot.
-     */
-
-    /*
-     * Maximum turret travel in degrees.
-     * Example:
-     * If turret can rotate +/- 150°
-     */
-    private static final double MAX_LEFT_DEG = -160;
-    private static final double MAX_RIGHT_DEG = 160;
-//    private static final double TURRET_ANGLE_MULTIPLIER = 0.38;
-    private static final double TURRET_ANGLE_MULTIPLIER = 2.75/3.2;
-
 
     public void Turret(Servo turretServo) {
         this.turretServo = turretServo;
@@ -59,8 +40,9 @@ public class TurretControl {
      */
     public void aimAtPoint(Pose robotPose) {
 
-        double targetX = 57.75;
-        double targetY = 0;
+        // Select target hive
+        double targetX = 68;
+        double targetY;
 
         if (robotPose.y() > 70) {
             targetY = 85;
@@ -68,71 +50,64 @@ public class TurretControl {
             targetY = 55;
         }
 
-        //--------------------------------------------------
-        // 1. Calculate vector from robot to target
-        //--------------------------------------------------
-
+        // Calculate vector from robot to hive
         double dx = targetX - robotPose.x();
         double dy = targetY - robotPose.y();
 
-        //--------------------------------------------------
-        // 2. Get angle from robot to target
-        //--------------------------------------------------
+        // Calculate absolute target angle
+        targetAngle = Math.toDegrees(
+                Math.atan2(dy, dx)
+        );
 
-        targetAngle =
-                Math.toDegrees(Math.atan2(dy, dx));
+        // Convert robot heading to degrees
+        double robotHeading = Math.toDegrees(
+                robotPose.heading()
+        );
 
-        //--------------------------------------------------
-        // 3. Convert robot heading to degrees
-        //--------------------------------------------------
-
-        double robotHeading =
-                Math.toDegrees(robotPose.heading());
-
-        //--------------------------------------------------
-        // 4. Determine turret angle needed
-        //
-        // Example:
-        // Robot facing 90°
-        // Target at 120°
-        // Turret turns +30°
-        //--------------------------------------------------
-
-        turretAngle = normalizeAngle(
+        // Calculate robot-relative target angle
+        relativeAngle = normalizeAngle(
                 targetAngle - robotHeading
         );
 
-        //--------------------------------------------------
-        // 5. Limit turret motion
-        //--------------------------------------------------
+        // Apply working turret calibration
+        double sideCorrection = 0;
 
-        turretAngle = Math.max(
-                MAX_LEFT_DEG,
-                Math.min(MAX_RIGHT_DEG, turretAngle)
+        if (robotPose.y() > 70) {
+            sideCorrection = 35;
+        }
+
+        turretAngle = normalizeAngle(
+                relativeAngle
+                        + TURRET_OFFSET_DEG
+                        + sideCorrection
+        );
+        // Check limits in the calibrated servo reference frame
+        inDeadZone =
+                turretAngle < MAX_LEFT_DEG ||
+                        turretAngle > MAX_RIGHT_DEG;
+
+        // Hold the previous position inside the dead zone
+        if (inDeadZone) {
+            return;
+        }
+
+        // Convert turret angle to servo position
+        servoPosition =
+                angleToServoPosition(turretAngle)
+                        * TURRET_ANGLE_MULTIPLIER;
+
+        // Restrict servo commands to valid positions
+        servoPosition = Math.max(
+                0.0,
+                Math.min(1.0, servoPosition)
         );
 
-        //--------------------------------------------------
-        // 6. Convert angle to servo position
-        //--------------------------------------------------
-
-        double servoPosition =
-                angleToServoPosition(turretAngle);
-
-        //--------------------------------------------------
-        // 7. Command servo
-        //--------------------------------------------------
-
-        double correctedPosition = CENTER_POSITION
-                + (servoPosition - 0.5)
-                * TURRET_ANGLE_MULTIPLIER;
-
-        turretServo.setPosition(
-                Math.max(0.0, Math.min(1.0, correctedPosition))
-        );
+        // Command turret
+        turretServo.setPosition(servoPosition);
     }
 
     /**
-     * Converts turret angle into servo position.
+     * Convert turret angle into servo position.
      */
     private double angleToServoPosition(double angle) {
 
@@ -142,7 +117,7 @@ public class TurretControl {
     }
 
     /**
-     * Keeps angles between -180 and +180.
+     * Normalize angles between -180 and +180 degrees.
      */
     private double normalizeAngle(double angle) {
 
@@ -157,4 +132,3 @@ public class TurretControl {
         return angle;
     }
 }
-
