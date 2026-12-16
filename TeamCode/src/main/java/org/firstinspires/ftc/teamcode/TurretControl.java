@@ -147,5 +147,9 @@ public class TurretControl {
 
         return angle;
     }
+
+    private void lockDown() {
+        turretServo.setPosition(0);
+    }
 }
 
