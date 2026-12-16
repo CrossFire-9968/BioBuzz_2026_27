@@ -162,9 +162,7 @@ public class TeleoPedro extends OpMode {
             }
         }
 
-        // =====================================
-        // LAUNCHER CONTROLS
-        // =====================================
+
 
         if (gamepad2.left_bumper) {
 
@@ -179,50 +177,40 @@ public class TeleoPedro extends OpMode {
             launcher.LaunchOff();
         }
 
-        // =====================================
-        // IMU CONTROL
-        // =====================================
-
         if (gamepad1.dpad_up) {
             imu.resetYaw();
         }
 
-        // =====================================
-        // AUTOMATIC RETURN CONTROLS
-        // =====================================
 
         // SQUARE: Cancel automatic return
-        if (gamepad1.squareWasPressed()) {
+     //   if (gamepad1.squareWasPressed()) {
 
-            follower.stop();
+    //        follower.stop();
 
-            returningToLaunch = false;
-            returningToLaunch2 = false;
+      //      returningToLaunch = false;
+     //       returningToLaunch2 = false;
 
-        }
+       // }
 
-        // TRIANGLE: Primary launch position
-        else if (gamepad1.triangleWasPressed()) {
+        // launch position
+   //     else if (gamepad1.triangleWasPressed()) {
 
-            startReturn(
-                    OpModeStorage.LaunchingPose,
-                    false
-            );
+      //      startReturn(
+      //              OpModeStorage.LaunchingPose,
+      //              false
+      //      );
 
-        }
+     //   }
 
-        // CROSS (X): Secondary launch position
-        else if (gamepad1.crossWasPressed()) {
+        //  launch position
+   //     else if (gamepad1.crossWasPressed()) {
 
-            startReturn(
-                    OpModeStorage.LaunchingPoseSecondary,
-                    true
-            );
-        }
+    //        startReturn(
+  //                  OpModeStorage.LaunchingPoseSecondary,
+  //                  true
+    //        );
+     //   }
 
-        // =====================================
-        // MANUAL DRIVE
-        // =====================================
 
         // Never override an active automatic return.
         if (!returningToLaunch && !returningToLaunch2) {
@@ -237,26 +225,19 @@ public class TeleoPedro extends OpMode {
             follower.manual(powers);
         }
 
-        // =====================================
-        // FOLLOWER UPDATE
-        // =====================================
-
         // Execute Pedro once per loop
         follower.update();
 
         // Determine if automatic return finished
-        if (returningToLaunch || returningToLaunch2) {
+    //    if (returningToLaunch || returningToLaunch2) {
 
-            if (!follower.following()) {
+   //         if (!follower.following()) {
 
-                returningToLaunch = false;
-                returningToLaunch2 = false;
-            }
-        }
+   //             returningToLaunch = false;
+   //             returningToLaunch2 = false;
+    //        }
+    //    }
 
-        // =====================================
-        // TELEMETRY
-        // =====================================
 
         Pose robotPose = follower.pose();
 
@@ -327,10 +308,6 @@ public class TeleoPedro extends OpMode {
         telemetry.update();
     }
 
-    // =====================================
-    // AUTOMATIC RETURN HELPER
-    // =====================================
-
     private void startReturn(Pose target, boolean secondary) {
 
         if (target == null) {
@@ -383,11 +360,6 @@ public class TeleoPedro extends OpMode {
         returningToLaunch = !secondary;
         returningToLaunch2 = secondary;
     }
-
-    // =====================================
-    // LEGACY FIELD RELATIVE DRIVE HELPER
-    // =====================================
-
     private void driveFieldRelative(
             double forward,
             double right,
@@ -412,11 +384,6 @@ public class TeleoPedro extends OpMode {
                 rotate
         );
     }
-
-    // =====================================
-    // LEGACY DIRECT MOTOR DRIVE
-    // =====================================
-
     public void drive(
             double forward,
             double right,
