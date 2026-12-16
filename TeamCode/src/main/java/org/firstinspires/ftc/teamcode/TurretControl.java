@@ -41,7 +41,7 @@ public class TurretControl {
     public void aimAtPoint(Pose robotPose) {
 
         // Select target hive
-        double targetX = 68;
+        double targetX = 45;
         double targetY;
 
         if (robotPose.y() > 70) {
@@ -73,7 +73,7 @@ public class TurretControl {
         double sideCorrection = 0;
 
         if (robotPose.y() > 70) {
-            sideCorrection = 35;
+            sideCorrection = 43;
         }
 
         turretAngle = normalizeAngle(
@@ -130,5 +130,9 @@ public class TurretControl {
         }
 
         return angle;
+    }
+
+    public void lockdown(){
+        turretServo.setPosition(0);
     }
 }

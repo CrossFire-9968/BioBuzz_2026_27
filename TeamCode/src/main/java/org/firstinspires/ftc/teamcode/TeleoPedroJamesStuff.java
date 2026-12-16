@@ -151,7 +151,7 @@ public class TeleoPedroJamesStuff extends OpMode {
         if (gamepad2.right_bumper) {
 
             intake.launch();
-            launcher.SpoolUpAndLaunch(160);
+            launcher.SpoolUpAndLaunch(144);
 
         } else if (gamepad2.right_trigger_pressed) {
 
@@ -170,6 +170,9 @@ public class TeleoPedroJamesStuff extends OpMode {
             intake.stoptake();
         }
 
+        if (gamepad2.dpad_left){
+            turretControl.lockdown();
+        }
         // =====================================
         // LAUNCHER CONTROLS
         // =====================================
