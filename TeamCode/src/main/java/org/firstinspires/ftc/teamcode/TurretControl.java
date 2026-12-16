@@ -12,6 +12,8 @@ public class TurretControl {
     public double turretAngle;
     public double targetAngle;
 
+    private static final double CENTER_POSITION = 0.813;
+
     //Turret ratio is 2.75:1
     public void init(HardwareMap hwMap) {
 
@@ -19,7 +21,7 @@ public class TurretControl {
 
         turretServo.setDirection(Servo.Direction.REVERSE);
 
-        turretServo.setPosition(CENTER_POSITION);
+        //turretServo.setPosition(CENTER_POSITION);
     }
 
     // Servo object
@@ -34,15 +36,14 @@ public class TurretControl {
      *
      * Adjust these for your robot.
      */
-    private static final double CENTER_POSITION = 0.50;
 
     /*
      * Maximum turret travel in degrees.
      * Example:
      * If turret can rotate +/- 150°
      */
-    private static final double MAX_LEFT_DEG = -55;
-    private static final double MAX_RIGHT_DEG = 55;
+    private static final double MAX_LEFT_DEG = -160;
+    private static final double MAX_RIGHT_DEG = 160;
 //    private static final double TURRET_ANGLE_MULTIPLIER = 0.38;
     private static final double TURRET_ANGLE_MULTIPLIER = 2.75/3.2;
 
