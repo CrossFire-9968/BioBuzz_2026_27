@@ -15,10 +15,11 @@ public class TurretControl {
     //Turret ratio is 2.75:1
     public void init(HardwareMap hwMap) {
 
-        this.turretServo = hwMap.get(Servo.class, "turret");
-//        AnalogInput encoder = hwMap.get(AnalogInput.class, "analogInput0");
+        turretServo = hwMap.get(Servo.class, "turret");
 
-        this.turretServo.setDirection(Servo.Direction.REVERSE);
+        turretServo.setDirection(Servo.Direction.REVERSE);
+
+        turretServo.setPosition(CENTER_POSITION);
     }
 
     // Servo object
@@ -42,7 +43,8 @@ public class TurretControl {
      */
     private static final double MAX_LEFT_DEG = -55;
     private static final double MAX_RIGHT_DEG = 55;
-    private static final double TURRET_ANGLE_MULTIPLIER = 0.38;
+//    private static final double TURRET_ANGLE_MULTIPLIER = 0.38;
+    private static final double TURRET_ANGLE_MULTIPLIER = 2.75/3.2;
 
 
     public void Turret(Servo turretServo) {
@@ -97,7 +99,7 @@ public class TurretControl {
 
         turretAngle = normalizeAngle(
                 targetAngle - robotHeading
-        ) * TURRET_ANGLE_MULTIPLIER;
+        );
 
         //--------------------------------------------------
         // 5. Limit turret motion
@@ -119,7 +121,13 @@ public class TurretControl {
         // 7. Command servo
         //--------------------------------------------------
 
-        turretServo.setPosition(servoPosition);
+        double correctedPosition = CENTER_POSITION
+                + (servoPosition - 0.5)
+                * TURRET_ANGLE_MULTIPLIER;
+
+        turretServo.setPosition(
+                Math.max(0.0, Math.min(1.0, correctedPosition))
+        );
     }
 
     /**

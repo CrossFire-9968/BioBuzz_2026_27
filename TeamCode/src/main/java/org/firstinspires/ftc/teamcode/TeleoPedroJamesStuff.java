@@ -151,7 +151,7 @@ public class TeleoPedroJamesStuff extends OpMode {
         if (gamepad2.right_bumper) {
 
             intake.launch();
-            launcher.SpoolUpAndLaunch(145);
+            launcher.SpoolUpAndLaunch(160);
 
         } else if (gamepad2.right_trigger_pressed) {
 
