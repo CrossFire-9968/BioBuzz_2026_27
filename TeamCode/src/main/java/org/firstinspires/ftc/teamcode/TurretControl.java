@@ -20,7 +20,7 @@ public class TurretControl {
     private static final double MAX_RIGHT_DEG = 160;
 
     private static final double TURRET_ANGLE_MULTIPLIER =
-            2.75 / 3.2 * 0.85;
+            2.75 / 3.2 * 0.83;
 
     public void init(HardwareMap hwMap) {
 
@@ -41,13 +41,18 @@ public class TurretControl {
     public void aimAtPoint(Pose robotPose) {
 
         // Select target hive
-        double targetX = 45;
+        double targetX;
         double targetY;
+        double sideCorrection;
 
         if (robotPose.y() > 70) {
+            targetX = 55;
             targetY = 85;
+            //sideCorrection = 23;
         } else {
+            targetX = 45;
             targetY = 55;
+           // sideCorrection = 0;
         }
 
         // Calculate vector from robot to hive
@@ -70,16 +75,11 @@ public class TurretControl {
         );
 
         // Apply working turret calibration
-        double sideCorrection = 0;
-
-        if (robotPose.y() > 70) {
-            sideCorrection = 43;
-        }
 
         turretAngle = normalizeAngle(
                 relativeAngle
                         + TURRET_OFFSET_DEG
-                        + sideCorrection
+                        //+ sideCorrection
         );
         // Check limits in the calibrated servo reference frame
         inDeadZone =

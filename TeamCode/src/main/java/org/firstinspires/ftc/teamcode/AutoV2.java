@@ -46,7 +46,7 @@ public class AutoV2 extends OpMode {
     public HiveDetect hiveCapture = new HiveDetect();
     double advanceAmount = 1;
     double waitTillAtag = 1000;
-    double launchTime = 2000;
+    double launchTime = 2800;
     double IntakeCount = 0;
     private Command activeAutoCommand;
     private boolean nextSegmentRequested = false;
@@ -356,6 +356,12 @@ public class AutoV2 extends OpMode {
 
         AutoSegment nextIntake = availableIntake();
 
+        if (nextIntake == null) {
+            switchAfterIntake = false;
+            changeSegment(AutoSegment.Park);
+            return;
+        }
+
         if (advanceAmount != 1) {
 
             if (nextIntake != null) {
@@ -489,7 +495,7 @@ public class AutoV2 extends OpMode {
 
 
     // Start poses:
-    private Pose NLZstartPosePrimary = poseFactory.of(9.5908, 34.0771,  0);
+    private Pose NLZstartPosePrimary = poseFactory.of(36.8, 5.8,  180);
     private Pose NLZstartPoseSecondary = poseFactory.of(33.9378, 8.7899, 90);
     private Pose LZstartPosePrimary = poseFactory.of(72.6809, 27.9969, 90);
     private Pose LZstartPoseSecondary = poseFactory.of(33.4306, 133.0461, 270);
@@ -498,18 +504,19 @@ public class AutoV2 extends OpMode {
 
 
     // NLZ specific poses:
-    private Pose HPintake = poseFactory.of(37, 7, 180);
+    private Pose HPintake = poseFactory.of(11, 5, 180);
     private Pose NLZFlower = poseFactory.of(41, 46.3227, 180);
     private Pose NLZLaunchPoseSecondary = poseFactory.of(42.5077, 16.6774, 90);
-    private Pose NLZLaunchPosePrimary = poseFactory.of(56.3381, 22.4755,270);
+    private Pose NLZLaunchPosePrimary = poseFactory.of(67, 24,270);
 
 
 
 
     // LZ specific poses:
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
-    private Pose LZLaunchPosePrimary = poseFactory.of(65, 95, 90);
-    private Pose LZFlower = poseFactory.of(66, 109, 90);
+    private Pose LZLaunchPosePrimary = poseFactory.of(50, 110, 90);
+    private Pose LZFlower = poseFactory.of(35, 113, 90);
+    private Pose LZFlowerCP = poseFactory.of(35, 90, 90);
 
 
 
@@ -521,18 +528,19 @@ public class AutoV2 extends OpMode {
 
 
     // Control points:
-    private Pose ParkCP = poseFactory.of(32.9054, 68.2875, 0);
+    private Pose ParkCP = poseFactory.of(25, 40, 180);
     private Pose startPoseCP = poseFactory.of(5.7094, 73.2003, 180);
+    private Pose SwitchSideCP = poseFactory.of(83, 80, 180);
     private Pose LZLaunchPosePrimary_LZFlower_CP = poseFactory.of(45.1712, 110.954, 90);
     private Pose LZLaunchPosePrimary_HPIntake_CP = poseFactory.of(52.6482, 4.0845, 180);
     private Pose LZLaunchPosePrimary_HPIntake_CP2 = poseFactory.of(0, 141.5, 180);
     private Pose LZLaunchPosePrimary_NLZFlower_CP1 = poseFactory.of(7.8399, 125.5386, 270);
     private Pose LZLaunchPosePrimary_NLZFlower_CP2 = poseFactory.of(47.9496, 38.7858, 180);
     private Pose LZLaunchPoseSecondary_LZFlower_CP = poseFactory.of(46.9151, 111.7013, 90);
-    private Pose NLZLaunchPosePrimary_NLZFlower_CP = poseFactory.of(27.982, 22.7656, 180);
+    private Pose NLZLaunchPosePrimary_NLZFlower_CP = poseFactory.of(24, 4, 180);
     private Pose NLZLaunchPosePrimary_LZFlower_CP = poseFactory.of(62.98, 101.3146, 90);
     private Pose NLZLaunchPoseSecondary_NLZFlower_CP = poseFactory.of(36.7012, 40.9513, 180);
-    private Pose NLZLaunchPosePrimary_HPintake_CP = poseFactory.of(57.2321, 10, 180);
+    private Pose NLZLaunchPosePrimary_HPintake_CP = poseFactory.of(26, 5, 180);
     private Pose LZLaunchPoseSecondary_HPIntake_CP = poseFactory.of(40.6105, 3.2279, 180);
     private Pose LZLaunchPoseSecondary_NLZFlower_CP1 = poseFactory.of(38.2093, 45.4206, 90);
     private Pose NLZLaunchPoseSecondary_HPintake_CP = poseFactory.of(34.9573, 5.8255, 180);
@@ -560,14 +568,24 @@ public class AutoV2 extends OpMode {
         return line(StartingPose, LaunchingPose).linear(StartingPose, LaunchingPose);
     }
 
+    Path firstStartingPose_LaunchingPose() {
+        return line(StartingPose, StartingPose).linear(StartingPose, StartingPose);
+    }
+
 
 
 
     //NLZ Cycles:
     //Primary:
     //Intakes:
-    Path NLZLaunchingPose_HPIntake() {
-        return line(LaunchingPose, HPintake).linear(LaunchingPose, HPintake);
+    Path NLZLaunchingPose_HPIntake1() {
+        return line(LaunchingPose, NLZLaunchPosePrimary_HPintake_CP).linear(LaunchingPose, NLZLaunchPosePrimary_HPintake_CP);
+
+    }
+
+    Path NLZLaunchingPose_HPIntake2() {
+        return line(NLZLaunchPosePrimary_HPintake_CP, HPintake).linear(NLZLaunchPosePrimary_HPintake_CP, HPintake);
+
     }
     Path NLZLaunchingPose_NLZFlower() {
         return curve(LaunchingPose, NLZLaunchPosePrimary_NLZFlower_CP, NLZFlower).heading(Interpolator.piecewise().until(0.5,Interpolator.linear(LaunchingPose, NLZLaunchPosePrimary_NLZFlower_CP)).until(1,Interpolator.linear(NLZLaunchPosePrimary_NLZFlower_CP, NLZFlower)));
@@ -603,7 +621,7 @@ public class AutoV2 extends OpMode {
         return curve(LaunchingPose,LZLaunchPosePrimary_NLZFlower_CP1,LZLaunchPosePrimary_NLZFlower_CP2 , NLZFlower).heading(Interpolator.piecewise().until(0.5,Interpolator.linear(LaunchingPose,LZLaunchPosePrimary_NLZFlower_CP1)).until(1,Interpolator.linear(LZLaunchPosePrimary_NLZFlower_CP1, NLZFlower)));
     }
     Path LZLaunchingPose_LZFlower() {
-        return line(LaunchingPose, LZFlower).linear(LaunchingPose, LZFlower);
+        return curve(LaunchingPose,LZFlowerCP,LZFlower).linear(LaunchingPose, LZFlower);
     }
 
 
@@ -636,7 +654,7 @@ public class AutoV2 extends OpMode {
 
     //Switch Sides:
     Path SwitchSides() {
-        return line(LaunchingPose, LaunchingPose2).linear(LaunchingPose, LaunchingPose2);
+        return curve(LaunchingPose, SwitchSideCP,LaunchingPose2).linear(LaunchingPose, LaunchingPose2);
     }
 
 
@@ -713,7 +731,9 @@ public class AutoV2 extends OpMode {
     // Pedro commands:
     Command setIntake = instant(() ->intake.intake());
 
-    Command launchSpool = instant(() ->launcher.SpoolUpAndLaunch(150));
+    Command launchSpoolHigh = instant(() ->launcher.SpoolUpAndLaunch(163));
+
+    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(149));
 
     Command startThroughput = instant(() ->intake.launch());
 
@@ -727,6 +747,8 @@ public class AutoV2 extends OpMode {
             instant(() -> intake.intake()),
             waitMs(1500)
     );
+
+    Command centerTurret = instant(() ->turretControl.lockdown());
 
     Command flowerIntakeDown = instant(() -> intake.PositionDeployed());
 
@@ -757,9 +779,9 @@ public class AutoV2 extends OpMode {
                         case LeavePark:
                             return sequential(
                                     instant(() -> debugStep = "SPOOLING"),
-                                    launchSpool,
+                                    launchSpoolHigh,
                                     instant(() -> debugStep = "FOLLOWING FIRST PATH"),
-                                    follow(follower, StartingPose_LaunchingPose()),
+                                    //follow(follower, StartingPose_LaunchingPose()),
                                     instant(() -> {
                                         debugStep = "FIRST PATH COMPLETE";
                                         changeSegment(AutoSegment.CheckHive);
@@ -773,11 +795,14 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
+                                    waitMs(2000),
+                                    centerTurret,
                                     flowerIntakeUp,
                                     startThroughput,
                                     waitMs(launchTime),
                                     stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    launchSpoolLow,
                                     waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
@@ -786,7 +811,10 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     setIntake,
-                                    follow(follower, NLZLaunchingPose_HPIntake()),
+                                    follow(follower, NLZLaunchingPose_HPIntake1()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.23)),
+                                    follow(follower, NLZLaunchingPose_HPIntake2()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
                                     MarkOffHPIntake,
@@ -852,6 +880,7 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
+                                    centerTurret,
                                     flowerIntakeUp,
                                     startThroughput,
                                     waitMs(launchTime),
@@ -885,8 +914,11 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     setIntake,
-                                    follow(follower, LZLaunchingPose_HPIntake()),
-                                    follow(follower, HPIntake_LZLaunchingPose()),
+                                    follow(follower, NLZLaunchingPose_HPIntake1()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.3)),
+                                    follow(follower, NLZLaunchingPose_HPIntake2()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
+                                    follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
@@ -923,6 +955,7 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
+                                    centerTurret,
                                     flowerIntakeUp,
                                     startThroughput,
                                     waitMs(launchTime),
@@ -956,7 +989,10 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     setIntake,
-                                    follow(follower, NLZLaunchingPose_HPIntake()),
+                                    follow(follower, NLZLaunchingPose_HPIntake1()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.3)),
+                                    follow(follower, NLZLaunchingPose_HPIntake2()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
                                     MarkOffHPIntake,
@@ -983,7 +1019,7 @@ public class AutoV2 extends OpMode {
                         case LeavePark:
                             return sequential(
                                     instant(() -> debugStep = "SPOOLING"),
-                                    launchSpool,
+                                    launchSpoolLow,
 
 
                                     instant(() -> debugStep = "FOLLOWING FIRST PATH"),
@@ -1003,6 +1039,7 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
+                                    centerTurret,
                                     flowerIntakeUp,
                                     startThroughput,
                                     waitMs(launchTime),
@@ -1036,8 +1073,11 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     setIntake,
-                                    follow(follower, LZLaunchingPose_HPIntake()),
-                                    follow(follower, HPIntake_LZLaunchingPose()),
+                                    follow(follower, NLZLaunchingPose_HPIntake1()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.3)),
+                                    follow(follower, NLZLaunchingPose_HPIntake2()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
+                                    follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
                                     MarkOffHPIntake,
                                     instant(() -> intakeState = IntakeState.ElementsContained),
@@ -1072,6 +1112,7 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
+                                    centerTurret,
                                     flowerIntakeUp,
                                     startThroughput,
                                     waitMs(launchTime),
@@ -1105,7 +1146,10 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     setIntake,
-                                    follow(follower, NLZLaunchingPose_HPIntake()),
+                                    follow(follower, NLZLaunchingPose_HPIntake1()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.3)),
+                                    follow(follower, NLZLaunchingPose_HPIntake2()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
                                     MarkOffHPIntake,
@@ -1152,6 +1196,7 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
+                                    centerTurret,
                                     flowerIntakeUp,
                                     startThroughput,
                                     waitMs(launchTime),
@@ -1164,7 +1209,10 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     setIntake,
-                                    follow(follower, NLZLaunchingPose_HPIntake()),
+                                    follow(follower, NLZLaunchingPose_HPIntake1()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.3)),
+                                    follow(follower, NLZLaunchingPose_HPIntake2()),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
                                     MarkOffHPIntake,
@@ -1313,7 +1361,7 @@ public class AutoV2 extends OpMode {
     public void loop() {
         follower.update();
         currentPose = follower.pose();
-        //turretControl.aimAtPoint(currentPose);
+        turretControl.aimAtPoint(currentPose);
 
         if (useATag) {
             updateCameraStatus(true);

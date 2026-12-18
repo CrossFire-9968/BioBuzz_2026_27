@@ -11,11 +11,11 @@ public class OpModeStorage {
 
     // Primary launching position
     public static Pose LaunchingPose =
-            poseFactory.of(34, 8.5, 43.2);
+            poseFactory.of(50, 8.5, 270);
 
     // Secondary launching position
     public static Pose LaunchingPoseSecondary =
-            poseFactory.of(37.5, 124,313);
+            poseFactory.of(50, 124,90);
 
     // Where autonomous ended
     public static Pose Park =

@@ -78,15 +78,18 @@ public class Intake
     }
     public void PositionHome()
     {
-        double homePosition = 0;
-        ServoArm1.setPosition(homePosition);
-        ServoArm2.setPosition(homePosition);
+        double homePosition1 = 0.8;
+        double homePosition2 = 0.2;
+
+
+        ServoArm1.setPosition(homePosition1);
+        ServoArm2.setPosition(homePosition2);
     }
     // Stop feeder servo
     public void PositionDeployed()
     {
-        double DeployedPosition1 = 0.8;
-        double DeployedPosition2 = -0.8;
+        double DeployedPosition1 = 0.38;
+        double DeployedPosition2 = 0.58;
         ServoArm1.setPosition(DeployedPosition1);
         ServoArm2.setPosition(DeployedPosition2);
     }

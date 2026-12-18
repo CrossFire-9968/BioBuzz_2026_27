@@ -23,7 +23,7 @@ public class Launcher {
 //    public Intake intake = new Intake();
 
 
-    public double kp = 55;
+    public double kp = 150;
     public double ki = 0.4;
     public double kd = 0.5;
     public double f = 0.95;

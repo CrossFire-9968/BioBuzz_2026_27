@@ -151,7 +151,7 @@ public class TeleoPedroJamesStuff extends OpMode {
         if (gamepad2.right_bumper) {
 
             intake.launch();
-            launcher.SpoolUpAndLaunch(144);
+            launcher.SpoolUpAndLaunch(148);
 
         } else if (gamepad2.right_trigger_pressed) {
 
@@ -173,6 +173,7 @@ public class TeleoPedroJamesStuff extends OpMode {
         if (gamepad2.dpad_left){
             turretControl.lockdown();
         }
+
         // =====================================
         // LAUNCHER CONTROLS
         // =====================================
@@ -199,7 +200,7 @@ public class TeleoPedroJamesStuff extends OpMode {
             imu.resetYaw();
         }
         if (gamepad1.dpad_up) {
-            Pose cornerPose = new Pose(10.5, 10.5, Math.toRadians(90));
+            Pose cornerPose = new Pose(-1.5, -1.5, Math.toRadians(90));
             // On the fly Pose creation, we dont recommend this for Autonomous. Only accepts radians for heading
             follower.setPose(cornerPose); // overrides our pose
         }
