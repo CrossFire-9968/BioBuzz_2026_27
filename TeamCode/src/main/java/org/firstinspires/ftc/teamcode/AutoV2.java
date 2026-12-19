@@ -537,18 +537,22 @@ public class AutoV2 extends OpMode {
     private Pose LZLaunchPosePrimary = poseFactory.of(35, 106.5, 90);
     private Pose LZFlower = poseFactory.of(35, 109.5, 90);
     private Pose PartnerIntake = poseFactory.of(23, 116.2, 90);
+    private Pose BeforeLZLaunchPose = poseFactory.of(55, 90, 270);
 
 
 
 
     // General poses:
     private Pose Park = poseFactory.of(16, 92.926, 180);
+    private Pose LZPark = poseFactory.of(46.72, 123.5, 180);
 
 
 
 
     // Control points:
     private Pose ParkCP = poseFactory.of(25, 40, 180);
+    private Pose LZParkCP1 = poseFactory.of(44.7, 79.23, 90);
+    private Pose LZParkCP2 = poseFactory.of(28.32, 129.99, 180);
     private Pose startPoseCP = poseFactory.of(5.7094, 73.2003, 180);
     private Pose SwitchSideCP = poseFactory.of(83, 120, 270);
     private Pose LZLaunchPosePrimary_LZFlower_CP = poseFactory.of(45.1712, 110.954, 90);
@@ -675,17 +679,24 @@ public class AutoV2 extends OpMode {
         return curve(LaunchingPose,ParkCP,Park).heading(Interpolator.piecewise().until(0.75,Interpolator.linear(LaunchingPose,ParkCP)).until(1,Interpolator.linear(ParkCP, Park)));
     }
     Path LZLaunchingPose_Park() {
-        return line(LaunchingPose,Park).linear(LaunchingPose,Park);
+        return curve(LaunchingPose,LZParkCP1,LZParkCP2,LZPark).linear(LaunchingPose,LZPark);
     }
 
 
 
 
     //Switch Sides:
-    Path SwitchSides() {
-        return curve(LaunchingPose,SwitchSideCP,LaunchingPose2).heading(Interpolator.piecewise().until(0.4,Interpolator.linear(LaunchingPose,SwitchSideCP)).until(1,Interpolator.linear(SwitchSideCP, LaunchingPose2)));
+    Path FirstSwitchSide1() {
+        return line(LaunchingPose, BeforeLZLaunchPose).linear(LaunchingPose, BeforeLZLaunchPose);
     }
 
+    Path FirstSwitchSide2() {
+        return line(BeforeLZLaunchPose,LaunchingPose2).linear(BeforeLZLaunchPose,LaunchingPose2);
+    }
+
+    Path SwitchSides() {
+        return curve(LaunchingPose, SwitchSideCP,LaunchingPose2).linear(LaunchingPose,LaunchingPose2);
+    }
 
 
     //General Variables;
@@ -780,7 +791,7 @@ public class AutoV2 extends OpMode {
             waitMs(1500)
     );
 
-     Command intakeForTime(double milliseconds) {
+    Command intakeForTime(double milliseconds) {
         return sequential(
                 instant(() -> intake.intake()),
                 waitMs(milliseconds),
@@ -893,7 +904,8 @@ public class AutoV2 extends OpMode {
 
                         case SwitchSide:
                             return sequential(
-                                    follow(follower, SwitchSides()),
+                                    follow(follower, FirstSwitchSide1()),
+                                    follow(follower, FirstSwitchSide2()),
                                     instant(() -> swapLaunchingPoses()),
                                     instant(() -> decideIntakeOrLaunchAfterSideSwitch(
                                             CycleState.Cycle2
@@ -1929,3 +1941,4 @@ public class AutoV2 extends OpMode {
         OpModeStorage.Park = follower.pose();
     }
 }
+
