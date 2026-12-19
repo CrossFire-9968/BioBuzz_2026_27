@@ -7,6 +7,7 @@ import static com.pedropathing.api.Paths.curve;
 import static com.pedropathing.api.Paths.line;
 import static com.pedropathing.ivy.Scheduler.schedule;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
+import static com.pedropathing.ivy.groups.Groups.deadline;
 import static com.pedropathing.ivy.groups.Groups.parallel;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
@@ -523,7 +524,7 @@ public class AutoV2 extends OpMode {
 
 
     // NLZ specific poses:
-    private Pose HPintake = poseFactory.of(11, 4.5, 180);
+    private Pose HPintake = poseFactory.of(12.5, 4.5, 180);
     private Pose NLZFlower = poseFactory.of(41, 46.3227, 180);
     private Pose NLZLaunchPoseSecondary = poseFactory.of(42.5077, 16.6774, 90);
     private Pose NLZLaunchPosePrimary = poseFactory.of(55, 35,270);
@@ -533,9 +534,9 @@ public class AutoV2 extends OpMode {
 
     // LZ specific poses:
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
-    private Pose LZLaunchPosePrimary = poseFactory.of(35, 100, 90);
-    private Pose LZFlower = poseFactory.of(35, 113, 90);
-    private Pose PartnerIntake = poseFactory.of(25, 115, 90);
+    private Pose LZLaunchPosePrimary = poseFactory.of(35, 106.5, 90);
+    private Pose LZFlower = poseFactory.of(35, 109.5, 90);
+    private Pose PartnerIntake = poseFactory.of(23, 115.5, 90);
 
 
 
@@ -549,7 +550,7 @@ public class AutoV2 extends OpMode {
     // Control points:
     private Pose ParkCP = poseFactory.of(25, 40, 180);
     private Pose startPoseCP = poseFactory.of(5.7094, 73.2003, 180);
-    private Pose SwitchSideCP = poseFactory.of(83, 80, 180);
+    private Pose SwitchSideCP = poseFactory.of(83, 120, 270);
     private Pose LZLaunchPosePrimary_LZFlower_CP = poseFactory.of(45.1712, 110.954, 90);
     private Pose LZLaunchPosePrimary_HPIntake_CP = poseFactory.of(52.6482, 4.0845, 180);
     private Pose LZLaunchPosePrimary_HPIntake_CP2 = poseFactory.of(0, 141.5, 180);
@@ -682,7 +683,7 @@ public class AutoV2 extends OpMode {
 
     //Switch Sides:
     Path SwitchSides() {
-        return curve(LaunchingPose, SwitchSideCP,LaunchingPose2).linear(LaunchingPose, LaunchingPose2);
+        return curve(LaunchingPose,SwitchSideCP,LaunchingPose2).heading(Interpolator.piecewise().until(0.4,Interpolator.linear(LaunchingPose,SwitchSideCP)).until(1,Interpolator.linear(SwitchSideCP, LaunchingPose2)));
     }
 
 
@@ -762,9 +763,9 @@ public class AutoV2 extends OpMode {
     // Pedro commands:
     Command setIntake = instant(() ->intake.intake());
 
-    Command launchSpoolHigh = instant(() ->launcher.SpoolUpAndLaunch(163));
+    Command launchSpoolHigh = instant(() ->launcher.SpoolUpAndLaunch(162));
 
-    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(149));
+    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(133));
 
     Command startThroughput = instant(() ->intake.launch());
 
@@ -836,8 +837,8 @@ public class AutoV2 extends OpMode {
                             );
                         case Launch:
                             return sequential(
-                                    centerTurret,
                                     flowerIntakeUp,
+                                    waitMs(2000),
                                     startThroughput,
                                     waitMs(launchTime),
                                     stopThroughput,
@@ -850,11 +851,13 @@ public class AutoV2 extends OpMode {
                         case IntakeHP:
                             return sequential(
                                     follow(follower, NLZLaunchingPose_HPIntake1()),
-                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.23)),
-                                    parallel(
-                                            intakeForTime(1500),
+                                    instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.5)),
+                                    deadline(
+                                            waitMs(1500),
+                                            instant (() -> intake.intake()),
                                             follow(follower, NLZLaunchingPose_HPIntake2())
                                     ),
+                                    instant(() -> follower.stop()),
                                     instant(() -> Constants.foresightConfig.maxPathSpeed.set(1.0)),
                                     follow(follower, HPIntake_NLZLaunchingPose()),
                                     intakeOff,
@@ -933,6 +936,7 @@ public class AutoV2 extends OpMode {
                         case IntakeLZFlower:
                             return sequential(
                                     flowerIntakeDown,
+                                    waitMs(1000),
                                     follow(follower, LZLaunchingPose_LZFlower()),
                                     setIntakeFlower,
                                     follow(follower, LZFlower_LZLaunchingPose()),
@@ -945,8 +949,8 @@ public class AutoV2 extends OpMode {
                         case IntakePartner:
                             return sequential(
                                     flowerIntakeUp,
-                                    follow(follower, LZLaunchingPose_PartnerIntake()),
                                     setIntake,
+                                    follow(follower, LZLaunchingPose_PartnerIntake()),
                                     follow(follower, PartnerIntake_LZLaunchingPose()),
                                     intakeOff,
                                     MarkOffPartnerIntake,

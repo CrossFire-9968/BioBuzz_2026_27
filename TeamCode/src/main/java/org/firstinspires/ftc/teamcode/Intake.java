@@ -88,8 +88,8 @@ public class Intake
     // Stop feeder servo
     public void PositionDeployed()
     {
-        double DeployedPosition1 = 0.38;
-        double DeployedPosition2 = 0.58;
+        double DeployedPosition1 = 0.46;
+        double DeployedPosition2 = 0.5;
         ServoArm1.setPosition(DeployedPosition1);
         ServoArm2.setPosition(DeployedPosition2);
     }

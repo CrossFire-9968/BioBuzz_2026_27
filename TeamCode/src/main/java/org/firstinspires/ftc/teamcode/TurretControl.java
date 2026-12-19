@@ -46,11 +46,11 @@ public class TurretControl {
         double sideCorrection;
 
         if (robotPose.y() > 70) {
-            targetX = 55;
+            targetX = 50;
             targetY = 85;
             //sideCorrection = 23;
         } else {
-            targetX = 45;
+            targetX = 41;
             targetY = 55;
            // sideCorrection = 0;
         }
