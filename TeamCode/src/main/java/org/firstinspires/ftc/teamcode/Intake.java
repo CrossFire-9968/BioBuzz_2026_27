@@ -78,8 +78,8 @@ public class Intake
     }
     public void PositionHome()
     {
-        double homePosition1 = 0.8;
-        double homePosition2 = 0.2;
+        double homePosition1 = 0.85;
+        double homePosition2 = 0.15;
 
 
         ServoArm1.setPosition(homePosition1);
