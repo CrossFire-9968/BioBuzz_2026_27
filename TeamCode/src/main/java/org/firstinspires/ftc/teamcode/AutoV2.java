@@ -536,7 +536,7 @@ public class AutoV2 extends OpMode {
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
     private Pose LZLaunchPosePrimary = poseFactory.of(35, 106.5, 90);
     private Pose LZFlower = poseFactory.of(35, 109.5, 90);
-    private Pose PartnerIntake = poseFactory.of(23, 115.5, 90);
+    private Pose PartnerIntake = poseFactory.of(23, 116.2, 90);
 
 
 
@@ -765,7 +765,7 @@ public class AutoV2 extends OpMode {
 
     Command launchSpoolHigh = instant(() ->launcher.SpoolUpAndLaunch(162));
 
-    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(133));
+    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(130));
 
     Command startThroughput = instant(() ->intake.launch());
 
