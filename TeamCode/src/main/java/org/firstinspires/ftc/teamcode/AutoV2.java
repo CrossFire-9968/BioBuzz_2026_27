@@ -48,7 +48,7 @@ public class AutoV2 extends OpMode {
     public HiveDetect hiveCapture = new HiveDetect();
     double advanceAmount = 1;
     double waitTillAtag = 1000;
-    double launchTime = 2800;
+    double launchTime = 3000;
     double IntakeCount = 0;
     private Command activeAutoCommand;
     private boolean nextSegmentRequested = false;
@@ -524,7 +524,7 @@ public class AutoV2 extends OpMode {
 
 
     // NLZ specific poses:
-    private Pose HPintake = poseFactory.of(12.5, 4.5, 180);
+    private Pose HPintake = poseFactory.of(10, 4, 180);
     private Pose NLZFlower = poseFactory.of(41, 46.3227, 180);
     private Pose NLZLaunchPoseSecondary = poseFactory.of(42.5077, 16.6774, 90);
     private Pose NLZLaunchPosePrimary = poseFactory.of(55, 35,270);
@@ -535,9 +535,9 @@ public class AutoV2 extends OpMode {
     // LZ specific poses:
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
     private Pose LZLaunchPosePrimary = poseFactory.of(35, 106.5, 90);
-    private Pose LZFlower = poseFactory.of(35, 109.5, 90);
-    private Pose PartnerIntake = poseFactory.of(23, 116.2, 90);
-    private Pose BeforeLZLaunchPose = poseFactory.of(55, 90, 270);
+    private Pose LZFlower = poseFactory.of(35, 113.5, 90);
+    private Pose PartnerIntake = poseFactory.of(23, 118.3, 90);
+    private Pose BeforeLZLaunchPose = poseFactory.of(55, 115, 270);
 
 
 
@@ -679,7 +679,7 @@ public class AutoV2 extends OpMode {
         return curve(LaunchingPose,ParkCP,Park).heading(Interpolator.piecewise().until(0.75,Interpolator.linear(LaunchingPose,ParkCP)).until(1,Interpolator.linear(ParkCP, Park)));
     }
     Path LZLaunchingPose_Park() {
-        return curve(LaunchingPose,LZParkCP1,LZParkCP2,LZPark).linear(LaunchingPose,LZPark);
+        return curve(LaunchingPose,LZParkCP1,Park).linear(LaunchingPose,Park);
     }
 
 
@@ -774,9 +774,9 @@ public class AutoV2 extends OpMode {
     // Pedro commands:
     Command setIntake = instant(() ->intake.intake());
 
-    Command launchSpoolHigh = instant(() ->launcher.SpoolUpAndLaunch(162));
+    Command launchSpoolHigh = instant(() ->launcher.SpoolUpAndLaunch(165));
 
-    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(130));
+    Command launchSpoolLow = instant(() ->launcher.SpoolUpAndLaunch(149));
 
     Command startThroughput = instant(() ->intake.launch());
 
@@ -849,11 +849,12 @@ public class AutoV2 extends OpMode {
                         case Launch:
                             return sequential(
                                     flowerIntakeUp,
-                                    waitMs(2000),
+                                    waitMs(4000),
                                     startThroughput,
                                     waitMs(launchTime),
                                     stopThroughput,
                                     instant(() -> intakeState = IntakeState.NoElements),
+                                    launchSpoolLow,
                                     //waitMs(waitTillAtag),
                                     instant(() -> decideNextIntake())
                             );
@@ -864,7 +865,7 @@ public class AutoV2 extends OpMode {
                                     follow(follower, NLZLaunchingPose_HPIntake1()),
                                     instant(() -> Constants.foresightConfig.maxPathSpeed.set(0.5)),
                                     deadline(
-                                            waitMs(1500),
+                                            waitMs(1100),
                                             instant (() -> intake.intake()),
                                             follow(follower, NLZLaunchingPose_HPIntake2())
                                     ),
@@ -910,6 +911,7 @@ public class AutoV2 extends OpMode {
                                     instant(() -> decideIntakeOrLaunchAfterSideSwitch(
                                             CycleState.Cycle2
                                     ))
+
                             );
 
 
@@ -948,9 +950,12 @@ public class AutoV2 extends OpMode {
                         case IntakeLZFlower:
                             return sequential(
                                     flowerIntakeDown,
-                                    waitMs(1000),
-                                    follow(follower, LZLaunchingPose_LZFlower()),
-                                    setIntakeFlower,
+                                    waitMs(600),
+                                    deadline(
+                                            waitMs(2000),
+                                            setIntakeFlower,
+                                    follow(follower, LZLaunchingPose_LZFlower())
+                                            ),
                                     follow(follower, LZFlower_LZLaunchingPose()),
                                     intakeOff,
                                     MarkOffLZFlowerIntake,

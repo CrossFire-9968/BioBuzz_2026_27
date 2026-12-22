@@ -41,6 +41,9 @@ public class Intake
 
         ServoArm1 = hwMap.get(Servo.class, "ServoArm1");
         ServoArm2 = hwMap.get(Servo.class, "ServoArm2");
+        ServoArm2.setDirection(Servo.Direction.FORWARD);
+
+
 
 
         this.stop();
@@ -59,7 +62,6 @@ public class Intake
         IntakeServo1.setPower(-1);
         IntakeServo2.setPower(1);
     }
-
     public void launch() {
         Intake.setPower(-1);
         IntakeServo1.setPower(1);
@@ -78,8 +80,8 @@ public class Intake
     }
     public void PositionHome()
     {
-        double homePosition1 = 0.85;
-        double homePosition2 = 0.15;
+        double homePosition1 = 0.87;
+        double homePosition2 = 0.13;
 
 
         ServoArm1.setPosition(homePosition1);
@@ -88,8 +90,10 @@ public class Intake
     // Stop feeder servo
     public void PositionDeployed()
     {
-        double DeployedPosition1 = 0.46;
-        double DeployedPosition2 = 0.5;
+//        left side
+        double DeployedPosition1 = 0.47;
+//        right side
+        double DeployedPosition2 = 0.51;
         ServoArm1.setPosition(DeployedPosition1);
         ServoArm2.setPosition(DeployedPosition2);
     }

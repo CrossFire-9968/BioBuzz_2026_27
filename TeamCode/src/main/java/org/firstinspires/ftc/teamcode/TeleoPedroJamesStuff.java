@@ -139,7 +139,7 @@ public class TeleoPedroJamesStuff extends OpMode {
     @Override
     public void loop() {
 
-
+        launcher.SpoolUpAndLaunch(146);
 
 //        brannonQuickLauncher.simpleLaunch();
         // =====================================
@@ -151,7 +151,6 @@ public class TeleoPedroJamesStuff extends OpMode {
         if (gamepad2.right_bumper) {
 
             intake.launch();
-            launcher.SpoolUpAndLaunch(148);
 
         } else if (gamepad2.right_trigger_pressed) {
 
