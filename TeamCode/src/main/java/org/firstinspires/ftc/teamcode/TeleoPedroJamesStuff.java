@@ -139,7 +139,14 @@ public class TeleoPedroJamesStuff extends OpMode {
     @Override
     public void loop() {
 
-        launcher.SpoolUpAndLaunch(146);
+        Pose robotPose = follower.pose();
+
+        double distance = RobotHiveDistanceCalculation.RobotToHiveDistance(
+                robotPose.x(),
+                robotPose.y()
+        );
+
+        launcher.SpoolUpAndLaunch(distance);
 
 //        brannonQuickLauncher.simpleLaunch();
         // =====================================
@@ -274,7 +281,7 @@ public class TeleoPedroJamesStuff extends OpMode {
         // TELEMETRY
         // =====================================
 
-        Pose robotPose = follower.pose();
+
 
         turretControl.aimAtPoint(robotPose);
 

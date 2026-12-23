@@ -49,9 +49,9 @@ public class Intake
         this.stop();
     }
 
-    public void intakeSpeed(double power) {
-        Intake.setPower(power);
-    }
+//    public void intakeSpeed(double power) {
+//        Intake.setPower(power);
+//    }
     public void intake() {
         Intake.setPower(-1);
         IntakeServo1.setPower(1);

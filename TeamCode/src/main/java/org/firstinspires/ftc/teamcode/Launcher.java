@@ -59,8 +59,11 @@ public class Launcher {
         Launcher1.setPIDFCoefficients(DcMotorEx.RunMode.RUN_USING_ENCODER, pidfNew);
     }
 
-    public void SpoolUpAndLaunch(double FireSpeed) {
-//        Launcher1.setPower(FireSpeed);
+    public void SpoolUpAndLaunch(double Distance) {
+        FireSpeed = 147 + -0.244*Distance + 0.00836*Distance*Distance;
         Launcher1.setVelocity(FireSpeed, AngleUnit.DEGREES);
+    }
+    public void LaunchStop() {
+        Launcher1.setVelocity(0);
     }
 }

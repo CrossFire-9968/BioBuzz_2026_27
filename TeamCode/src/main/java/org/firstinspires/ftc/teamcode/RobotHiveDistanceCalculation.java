@@ -41,7 +41,7 @@ public class RobotHiveDistanceCalculation {
 
             double legA = Math.abs(XVariable - RobotX);
             double legB = Math.abs(YVariable - RobotY);
-            double sideC = Math.sqrt(legA * legA + legB * legB);
-            return Math.sqrt(sideC * sideC + HiveHeight * HiveHeight);
+            return Math.sqrt(legA * legA + legB * legB);
+//            return Math.sqrt(sideC * sideC + HiveHeight * HiveHeight);
         }
     }
