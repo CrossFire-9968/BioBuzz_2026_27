@@ -90,10 +90,10 @@ public class Intake
     }
     public void PositionPastHome() {
 
-        double PastHome1 = .93;
+        double PastHome = .93;
         double PastHome2 = .07;
 
-        ServoArm1.setPosition(PastHome1);
+        ServoArm1.setPosition(PastHome);
         ServoArm2.setPosition(PastHome2);
     }
     public void PositionDeployed()
