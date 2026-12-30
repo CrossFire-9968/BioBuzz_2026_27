@@ -27,7 +27,7 @@ public class TeleoPedroJamesStuff extends OpMode {
     private boolean returningToLaunch = false;
     private boolean returningToLaunch2 = false;
 
-    boolean beebot = false;
+    boolean beebot = true;
 
     public ServoArm servoArm = new ServoArm();
     public Intake intake = new Intake();
@@ -146,7 +146,7 @@ public class TeleoPedroJamesStuff extends OpMode {
                 robotPose.y()
         );
 
-        launcher.SpoolUpAndLaunch(distance);
+        launcher.SpoolUpAndLaunch(150);
 
 //        brannonQuickLauncher.simpleLaunch();
         // =====================================
@@ -190,6 +190,15 @@ public class TeleoPedroJamesStuff extends OpMode {
 
             if (gamepad2.right_bumper) {
                 //launcher.LaunchPollen();
+            }
+            if (gamepad1.dpadLeftWasPressed()) {
+                launcher.FireSpeed -= 1;
+                //comment out this line if you don't want the speed to update immediatly
+                launcher.SpoolUpAndLaunch(launcher.FireSpeed);
+            }
+            if (gamepad1.dpadRightWasPressed()) {
+                launcher.FireSpeed += 1;
+                launcher.SpoolUpAndLaunch(launcher.FireSpeed);
             }
 
         } else {
@@ -295,6 +304,7 @@ public class TeleoPedroJamesStuff extends OpMode {
 
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
+        telemetry.addData("Distance", distance);
 
         telemetry.addData(
                 "Robot Heading",

@@ -535,7 +535,7 @@ public class AutoV2 extends OpMode {
     // LZ specific poses:
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
     private Pose LZLaunchPosePrimary = poseFactory.of(35, 106.5, 90);
-    private Pose LZFlower = poseFactory.of(35, 113.5, 90);
+    private Pose LZFlower = poseFactory.of(42, 113.5, 90);
     private Pose PartnerIntake = poseFactory.of(23, 118.3, 90);
     private Pose BeforeLZLaunchPose = poseFactory.of(55, 115, 270);
 
@@ -954,8 +954,8 @@ public class AutoV2 extends OpMode {
                                     deadline(
                                             waitMs(2000),
                                             setIntakeFlower,
-                                    follow(follower, LZLaunchingPose_LZFlower())
-                                            ),
+                                            follow(follower, LZLaunchingPose_LZFlower())
+                                    ),
                                     follow(follower, LZFlower_LZLaunchingPose()),
                                     intakeOff,
                                     MarkOffLZFlowerIntake,
@@ -1872,7 +1872,7 @@ public class AutoV2 extends OpMode {
 
         telemetry.addData("Partner Intake", !partnerIntakeAllowed()
                 ? "Not Applicable" : partnerintakeselected.isEmpty()
-                ? "Not selected" : partnerintakeselected);
+                                     ? "Not selected" : partnerintakeselected);
 
 
 
@@ -1946,4 +1946,3 @@ public class AutoV2 extends OpMode {
         OpModeStorage.Park = follower.pose();
     }
 }
-
