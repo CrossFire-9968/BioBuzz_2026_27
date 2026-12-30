@@ -17,7 +17,9 @@ public class Intake
     public CRServo TowerServo1;
     public CRServo TowerServo2;
     private Servo ServoArm1;
+    //        left side ^
     private Servo ServoArm2;
+    //        right side ^
 
     boolean FlowerMechState;
 
@@ -83,16 +85,21 @@ public class Intake
         double homePosition1 = 0.87;
         double homePosition2 = 0.13;
 
-
         ServoArm1.setPosition(homePosition1);
         ServoArm2.setPosition(homePosition2);
     }
-    // Stop feeder servo
+    public void PositionPastHome() {
+
+        double PastHome1 = .93;
+        double PastHome2 = .07;
+
+        ServoArm1.setPosition(PastHome1);
+        ServoArm2.setPosition(PastHome2);
+    }
     public void PositionDeployed()
     {
-//        left side
         double DeployedPosition1 = 0.47;
-//        right side
+
         double DeployedPosition2 = 0.51;
         ServoArm1.setPosition(DeployedPosition1);
         ServoArm2.setPosition(DeployedPosition2);
