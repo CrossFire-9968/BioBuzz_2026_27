@@ -146,7 +146,7 @@ public class TeleoPedroJamesStuff extends OpMode {
                 robotPose.y()
         );
 
-        launcher.SpoolUpAndLaunch(150);
+        launcher.SpoolUpAndLaunch(145.5);
 
 //        brannonQuickLauncher.simpleLaunch();
         // =====================================
@@ -174,8 +174,11 @@ public class TeleoPedroJamesStuff extends OpMode {
         } else if (intake.FlowerMechState == false) {
 
             intake.stoptake();
-        }
+        } else if (gamepad1.left_bumper) {
 
+            intake.PositionStorage();
+
+        }
         if (gamepad2.dpad_left){
             turretControl.lockdown();
         }
@@ -292,7 +295,7 @@ public class TeleoPedroJamesStuff extends OpMode {
 
 
 
-        turretControl.aimAtPoint(robotPose);
+        turretControl.aimAtPoint(follower.pose(), false);
 
         telemetry.addLine("===== TELEOP =====");
 

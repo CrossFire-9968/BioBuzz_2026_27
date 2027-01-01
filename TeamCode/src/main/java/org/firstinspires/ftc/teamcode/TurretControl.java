@@ -38,26 +38,37 @@ public class TurretControl {
      *
      * @param robotPose Current pose from Pedro
      */
-    public void aimAtPoint(Pose robotPose) {
+    public void aimAtPoint(Pose robotPose, boolean isAuto) {
 
-        // Select target hive
         double targetX;
         double targetY;
-        double sideCorrection;
 
         if (robotPose.y() > 70) {
-            targetX = 50;
-            targetY = 85;
-            //sideCorrection = 23;
+
+            if (isAuto) {
+                targetX = 49;
+                targetY = 85;
+            } else {
+                targetX = 58;
+                targetY = 85;
+            }
+
         } else {
-            targetX = 41;
-            targetY = 55;
-           // sideCorrection = 0;
+
+            if (isAuto) {
+                targetX = 41;
+                targetY = 55;
+            } else {
+                targetX = 45;
+                targetY = 55;
+            }
         }
 
         // Calculate vector from robot to hive
         double dx = targetX - robotPose.x();
         double dy = targetY - robotPose.y();
+
+        // Calculate vector from robot to hive
 
         // Calculate absolute target angle
         targetAngle = Math.toDegrees(

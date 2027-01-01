@@ -90,8 +90,8 @@ public class Intake
     }
     public void PositionStorage() {
 
-        double Storage1 = .93;
-        double Storage2 = .07;
+        double Storage1 = 1;
+        double Storage2 = 0;
 
         ServoArm1.setPosition(Storage1);
         ServoArm2.setPosition(Storage2);

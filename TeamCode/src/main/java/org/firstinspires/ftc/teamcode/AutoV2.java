@@ -524,7 +524,7 @@ public class AutoV2 extends OpMode {
 
 
     // NLZ specific poses:
-    private Pose HPintake = poseFactory.of(10, 4, 180);
+    private Pose HPintake = poseFactory.of(9.4, 4, 180);
     private Pose NLZFlower = poseFactory.of(41, 46.3227, 180);
     private Pose NLZLaunchPoseSecondary = poseFactory.of(42.5077, 16.6774, 90);
     private Pose NLZLaunchPosePrimary = poseFactory.of(55, 35,270);
@@ -535,7 +535,7 @@ public class AutoV2 extends OpMode {
     // LZ specific poses:
     private Pose LZLaunchPoseSecondary = poseFactory.of(120, 120, 315);
     private Pose LZLaunchPosePrimary = poseFactory.of(35, 106.5, 90);
-    private Pose LZFlower = poseFactory.of(42, 113.5, 90);
+    private Pose LZFlower = poseFactory.of(36, 114.4, 90);
     private Pose PartnerIntake = poseFactory.of(23, 118.3, 90);
     private Pose BeforeLZLaunchPose = poseFactory.of(55, 115, 270);
 
@@ -802,6 +802,8 @@ public class AutoV2 extends OpMode {
     Command centerTurret = instant(() ->turretControl.lockdown());
 
     Command flowerIntakeDown = instant(() -> intake.PositionDeployed());
+    Command flowerIntakeStorage = instant(() -> intake.PositionStorage());
+
 
 
     Command flowerIntakeUp = instant(() -> intake.PositionHome());
@@ -849,7 +851,7 @@ public class AutoV2 extends OpMode {
                         case Launch:
                             return sequential(
                                     flowerIntakeUp,
-                                    waitMs(4000),
+                                    waitMs(2500),
                                     startThroughput,
                                     waitMs(launchTime),
                                     stopThroughput,
@@ -1003,6 +1005,7 @@ public class AutoV2 extends OpMode {
                             );
                         case Park:
                             return sequential(
+                                    flowerIntakeStorage,
                                     follow(follower, LZLaunchingPose_Park())
                                     //spoolOff
                             );
@@ -1446,7 +1449,7 @@ public class AutoV2 extends OpMode {
     public void loop() {
         follower.update();
         currentPose = follower.pose();
-        turretControl.aimAtPoint(currentPose);
+        turretControl.aimAtPoint(follower.pose(), true);
 
         if (useATag) {
             updateCameraStatus(true);
