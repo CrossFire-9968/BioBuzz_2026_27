@@ -88,13 +88,13 @@ public class Intake
         ServoArm1.setPosition(homePosition1);
         ServoArm2.setPosition(homePosition2);
     }
-    public void PositionPastHome() {
+    public void PositionStorage() {
 
-        double PastHome = .93;
-        double PastHome2 = .07;
+        double Storage1 = .93;
+        double Storage2 = .07;
 
-        ServoArm1.setPosition(PastHome);
-        ServoArm2.setPosition(PastHome2);
+        ServoArm1.setPosition(Storage1);
+        ServoArm2.setPosition(Storage2);
     }
     public void PositionDeployed()
     {
